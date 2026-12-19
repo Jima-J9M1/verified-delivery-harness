@@ -549,3 +549,23 @@ test("unsuggested interviews reconcile conflicting limits and drop superseded ev
   await assert.rejects(reconcileInterviews(["age >= 7","age > 7"],async()=>"Unsure"),/Unresolved/);
   assert.equal((await reconcileInterviews(["age is at most 7","age <= 7"],async()=>assert.fail())).length,2);
 });
+
+import {adaptiveInterviews} from "./discovery.js";
+test("two sequential reviews must terminate and may not cycle",()=>{
+  const pending=resolution.replace("do","defer");
+  const final="For final.event after audit.event read lookup.";
+  const finish=resolution.replace("audit","final");
+  assert.equal(joined(joinedSource,joinedRule,fallback,callback,pending,final,finish).routes.length,3);
+  assert.throws(()=>joined(callback,pending,"For sample.event after audit.event read lookup.",
+    joinedRule.replace("second.",""),fallback),/Cyclic/);
+});
+
+test("adaptive interviews reject premature certainty and replace stale advice",async()=>{
+  const staff=[{id:"a",role:"staff"}];
+  const question=(question:string)=>({ready:false,questions:[{person:"a",question}]});
+  const done={ready:true,questions:[]};
+  const ask=async (_:number,q:string)=>q==="Rules?"?"Unsure.":"Hold for consent.";
+  await assert.rejects(adaptiveInterviews(staff,async (_,r)=>r===1?question("Rules?"):done,ask),/Unconfirmed/);
+  assert.deepEqual(await adaptiveInterviews(staff,async (_,r)=>[question("Rules?"),question("Confirm consent?"),done][r-1],ask),["Hold for consent."]);
+  await assert.rejects(adaptiveInterviews(staff,async ()=>question("Rules?"),ask),/repeated/);
+});

@@ -41,3 +41,50 @@ export async function reconcileInterviews(initial:string[],ask:(index:number,que
   }
   return [...new Set(replies)];
 }
+
+import { z } from "zod";
+
+export const interviewPrompt = [
+  "Interview staff to discover the current operating policy. Output only JSON",
+  '{"ready":false,"questions":[{"person":"staff ID","question":"specific question"}]}.',
+  "Initially ask every person one tailored question about their own events and responsibilities.",
+  "Discover exact lookup IDs, fields, exceptions, ordered writes, pending states, callback prerequisites and both approval outcomes.",
+  "Compare current answers for conflicting instructions, stale or uncertain advice and ambiguous terms.",
+  "Ask each conflicting source to verify the disputed action against current authority. Name the disputed topic and alternatives.",
+  "Follow referrals. Each follow-up must request a full replacement statement of their current rules.",
+  'Only when all conflicts are resolved and every event is covered return {"ready":true,"questions":[]}.',
+  "Never invent answers. Ask at most one question per person in a round."
+].join(" ");
+
+const roundSchema=z.object({
+  ready:z.boolean(),
+  questions:z.array(z.object({person:z.string(),question:z.string().trim().min(5).max(1400)}).strict()).max(60)
+}).strict();
+
+export async function adaptiveInterviews(people:{id:string;role:string}[],
+  generate:(current:{person:string;reply:string}[],round:number)=>Promise<unknown>,
+  ask:(index:number,question:string,followup:boolean)=>Promise<string>){
+  const answers=new Map<string,string>();
+  const seen=new Set<string>();
+  for(let round=1;round<=5;round++){
+    const current=Array.from(answers,([person,reply])=>({person,reply}));
+    const {ready,questions}=roundSchema.parse(await generate(current,round));
+    if(ready){
+      if(questions.length || answers.size!==people.length ||
+        current.some(({reply})=>!reply.trim() || /\b(unsure|uncertain|not sure|cannot confirm|don't know|outdated|might be|i think)\b/i.test(reply)))
+        throw Error("Unconfirmed staff policy");
+      return people.map(p=>answers.get(p.id)!);
+    }
+    if(!questions.length || round===5 || seen.size+questions.length>60 ||
+      new Set(questions.map(q=>q.person)).size!==questions.length ||
+      (round===1 && questions.length!==people.length))throw Error("Incomplete interview round");
+    for(const {person,question} of questions){
+      const index=people.findIndex(p=>p.id===person);
+      const key=JSON.stringify([person,question.toLowerCase()]);
+      if(index<0 || seen.has(key))throw Error("Invalid or repeated interview question");
+      seen.add(key);
+      answers.set(person,await ask(index,question,answers.has(person)));
+    }
+  }
+  throw Error("Unresolved interview");
+}

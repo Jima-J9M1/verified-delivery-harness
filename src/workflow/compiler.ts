@@ -39,8 +39,14 @@ export function compile(replies:string[], tools:Map<string,string>, version:stri
   for (const route of routes.values()) {
     if(route.after){
       const parent=routes.get(route.after);
-      if(!parent || parent.after || parents.has(route.after) ||
-         !parent.rules.some(rule=>rule.deferred) || route.rules.some(rule=>rule.deferred))
+      const visited=new Set([route.event]);
+      for(let node=parent;node;node=node.after?routes.get(node.after):undefined){
+        if(visited.has(node.event))throw Error("Cyclic continuation");
+        visited.add(node.event);
+      }
+      if(!parent || parents.has(route.after) ||
+         !parent.rules.some(rule=>rule.deferred) ||
+         (route.rules.some(rule=>rule.deferred) && ![...routes.values()].some(r=>r.after===route.event)))
         throw Error("Invalid continuation");
       parents.add(route.after);
     }

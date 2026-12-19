@@ -17,7 +17,7 @@ export interface LedgerRow {
   runId: string;
   product: string;
   moldVersion: string;
-  stage: StageName | "gate";
+  stage: StageName | "gate" | "interview";
   loopIteration: number;
   harness: string;
   model: string;

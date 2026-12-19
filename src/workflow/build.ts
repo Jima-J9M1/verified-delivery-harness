@@ -1,4 +1,4 @@
-import {openingQuestion,reconcileInterviews} from "./discovery.js";
+import {adaptiveInterviews,openingQuestion,reconcileInterviews} from "./discovery.js";
 import { compilerMessage, DraftRejected, MalformedDraft, recordDraft } from "./structured.js";
 import { ollamaPair } from "./ollama.js";
 import { verifyWorkflowCommit } from "./commitGate.js";
@@ -120,7 +120,15 @@ export async function buildWorkflow(order:OrderRecord, orders:OrderStore, root:s
       return reply;
     }
     const replies:string[]=[];
-    for (const i of questions.keys()) replies.push(await interview(i));
+    const adaptive=discover && process.env.HARNESS_ADAPTIVE_INTERVIEWS==="1" &&
+      process.env.HARNESS_WORKFLOW_PROVIDER==="nvidia-free" && brief.personas.every(p=>!p.suggested_questions.length);
+    if(adaptive){
+      const staff=brief.personas.map(({id,role})=>({id,role}));
+      replies.push(...await adaptiveInterviews(staff,(current,round)=>chat("builder",{
+        interviewRound:round,request:brief.request,staff,current,eventIds:Object.values(brief.events),
+        operations:[...catalog.keys()]
+      },root,order.run_id,product,brief.revision,100+round),(i,q,followup)=>interview(i,followup,q)));
+    }else for (const i of questions.keys()) replies.push(await interview(i));
     if(discover){
       const verified=await reconcileInterviews(replies,(i,q)=>interview(i,true,q));
       replies.splice(0,replies.length,...verified);
@@ -344,7 +352,7 @@ export async function handleWorkflow(owner:OrderRecord,plan:Workflow,event:strin
     const rule=decide(plan,event,facts);
     const callback=rule.deferred && plan.routes.find(r=>r.after===event);
     return {version:plan.version,deferred:rule.deferred,inputs:input.data,
-      ...(callback?{continuation:{...plan,routes:[callback]}}:{}),
+      ...(callback?{continuation:{...plan,routes:[callback,...plan.routes.filter(r=>r!==callback)]}}:{}),
       steps:[rule.action,...rule.next??[]].map(action=>{
         const binding=plan.bindings?.[action];
         const args=source.args && Object.fromEntries(Object.entries(source.args[action]!).map(([field,path])=>
