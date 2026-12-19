@@ -126,7 +126,7 @@ export async function buildWorkflow(order:OrderRecord, orders:OrderStore, root:s
       const staff=brief.personas.map(({id,role})=>({id,role}));
       replies.push(...await adaptiveInterviews(staff,async(current,round,mode)=>{
         const query=(retry:boolean)=>chat("builder",{
-          interviewRound:round,mode,unasked:staff.filter(p=>!current.some(a=>a.person===p.id)).map(p=>p.id),request:brief.request,staff,current,eventIds:Object.values(brief.events),
+          interviewRound:round,mode:mode==="verify" && order.kind==="change"?"change":mode,unasked:staff.filter(p=>!current.some(a=>a.person===p.id)).map(p=>p.id),request:brief.request,staff,current,eventIds:Object.values(brief.events),
           operations:[...catalog.keys()],...(retry?{formatReminder:"Use only the exact requested JSON keys."}:{})
         },root,order.run_id,product,brief.revision,(retry?200:100)+round).then(result=>interviewRound(mode,staff.map(p=>p.id),result));
         try{return await query(false);}

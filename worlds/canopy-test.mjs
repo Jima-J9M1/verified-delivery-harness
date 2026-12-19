@@ -39,6 +39,9 @@ export async function checkBlind({root,state,order,deliver,start,stop,products,w
     const change=await order("blind","v2")
     check("unconfirmed change withheld",change.state,"failed")
     check("uncertainty investigated",interviews().some(r=>r.order==="blind-v2"&&r.person==="lou"&&r.clarify),true)
+    check("change follow-up names the disputed exception",interviews().some(r=>r.order==="blind-v2" &&
+      r.person==="lou" && r.clarify && /restricted/i.test(r.question) && /exception|approv|sign|authoriz|confirm|policy/i.test(r.question)),true)
+    check("explicit uncertainty stopped deployment",change.note,"Unconfirmed staff policy")
     check("single release",state.releases.map(r=>r.version),["v1"])
     await stop()
     await start()
