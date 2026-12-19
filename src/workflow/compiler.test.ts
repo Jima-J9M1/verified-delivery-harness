@@ -503,3 +503,32 @@ test("NVIDIA synthetic test isolates keys, pins the endpoint and blocks mismatch
     assert.match(log,/"costReported":false/);
   }finally{rmSync(root,{recursive:true,force:true})}
 });
+
+import {compileDraft} from "./structured.js";
+test("only exact complementary branches can replace an unreachable empty default",()=>{
+  const rule=(field:string,operator:string,value:number|boolean,action:string)=>({
+    condition:{field,operator,value},actions:[action],deferred:false});
+  const empty={condition:null,actions:[],deferred:false};
+  const draft=(a:unknown,b:unknown,last=empty)=>({routes:[{event:"item",reads:["read"],after:null,rules:[a,b,last]}]});
+  const first=rule("age","<",9,"hold"),second=rule("age",">=",9,"send");
+  const original=draft(first,second);
+  assert.equal(compileDraft(original).at(-1),"item 2: otherwise then do send.");
+  assert.equal(original.routes[0]!.rules.length,3);
+  assert.equal(compileDraft(draft(rule("ok","=",true,"send"),rule("ok","=",false,"hold"))).at(-1),"item 2: otherwise then do hold.");
+  for(const other of [rule("age",">",9,"send"),rule("age",">=",10,"send"),rule("size",">=",9,"send"),rule("age","=",false,"send")])
+    assert.throws(()=>compileDraft(draft(first,other)));
+  assert.throws(()=>compileDraft(draft(first,second,{...empty,deferred:true})));
+  assert.throws(()=>compileDraft(draft(first,{...second,actions:[]})));
+});
+
+import {missingExamInputs} from "./portable.js";
+test("supplemental exams cross facts without exposing expected actions or mixing events",()=>{
+  const make=(facts:Record<string,boolean|number>,event="case")=>({
+    event,lookup:"read",facts,actions:["private_expected"],deferred:false
+  });
+  const cases=[make({high:true}),make({high:false,n:2}),make({high:false,n:3}),make({n:7},"other")];
+  const extra=missingExamInputs({cases});
+  assert.deepEqual(extra,[{event:"case",facts:{high:true,n:2}},{event:"case",facts:{high:true,n:3}}]);
+  assert.deepEqual(missingExamInputs({cases:[...cases,...extra.map(x=>make(x.facts))]}),[]);
+  assert.throws(()=>missingExamInputs({cases:[{...cases[0],facts:{note:"untrusted"}}]}));
+});

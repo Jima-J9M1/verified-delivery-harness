@@ -1,7 +1,7 @@
 import { compilerMessage, DraftRejected, MalformedDraft, recordDraft } from "./structured.js";
 import { ollamaPair } from "./ollama.js";
 import { verifyWorkflowCommit } from "./commitGate.js";
-import { chat, portablePlan, verifyPortable } from "./portable.js";
+import { chat, portablePlan, verifyPortable, validateExam, missingExamInputs } from "./portable.js";
 import { appendFile, mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
@@ -222,7 +222,28 @@ export async function buildWorkflow(order:OrderRecord, orders:OrderStore, root:s
         read=>verifyWorkflowCommit(read,files,async evaluate=>{
           orders.update(id,{state:"testing",stage:local?"local_examiner":"external_examiner"});
           if (portable) {
-            expectations ??= await workflowChat("examiner",context,attempt);
+            if(!expectations){
+              const exam=await workflowChat("examiner",context,attempt);
+              try{expectations=validateExam(exam);}
+              catch(error){
+                if(provider!=="nvidia-free" || !(error instanceof z.ZodError))throw error;
+                // Only schema diagnostics cross the boundary. The independent
+                // examiner never receives planned decisions or expected results.
+                expectations=validateExam(await workflowChat("examiner",{
+                  ...context,validationErrors:compilerMessage(error)
+                },attempt+1));
+              }
+              if(provider==="nvidia-free" || process.env.HARNESS_EXPAND_EXAM==="1"){
+                const additionalInputs=missingExamInputs(expectations);
+                if(additionalInputs.length){
+                  const extra=validateExam(await workflowChat("examiner",{...context,additionalInputs},attempt+2));
+                  const matching=extra.cases.filter(c=>additionalInputs.some(x=>x.event===c.event &&
+                    Object.keys(x.facts).length===Object.keys(c.facts).length &&
+                    Object.entries(x.facts).every(([k,v])=>c.facts[k]===v)));
+                  expectations=validateExam({cases:[...validateExam(expectations).cases,...matching]});
+                }
+              }
+            }
             return verifyPortable(expectations,plan,evaluate);
           }
           if (local) {

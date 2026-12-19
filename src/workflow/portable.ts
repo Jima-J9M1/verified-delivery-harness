@@ -30,6 +30,34 @@ export function portablePlan(output:unknown,replies:string[],catalog:Catalog,eve
   return plan;
 }
 
+export function validateExam(output:unknown){
+  return checks.parse(output);
+}
+
+// Ask for missing interactions using only the examiner's own observations.
+// Do not copy expected decisions or expose the candidate workflow to the examiner.
+export function missingExamInputs(output:unknown){
+  const {cases}=validateExam(output);
+  const missing:Array<{event:string;facts:Record<string,boolean|number>}>=[];
+  for(const event of new Set(cases.map(c=>c.event))){
+    const group=cases.filter(c=>c.event===event);
+    const fields=[...new Set(group.flatMap(c=>Object.keys(c.facts)))];
+    if(fields.length<2 || fields.length>4)continue;
+    let matrix:Record<string,boolean|number>[]=[{}];
+    for(const field of fields){
+      const values=[...new Set(group.map(c=>c.facts[field]).filter(v=>v!==undefined))];
+      if(values.length*matrix.length>32){matrix=[];break;}
+      matrix=matrix.flatMap(row=>values.map(value=>({...row,[field]:value})));
+    }
+    for(const facts of matrix){
+      if(!group.some(c=>fields.every(f=>c.facts[f]===facts[f])))missing.push({event,facts});
+      if(missing.length>=Math.min(16,128-cases.length))break;
+    }
+    if(missing.length>=Math.min(16,128-cases.length))break;
+  }
+  return missing.slice(0,128-cases.length);
+}
+
 export function verifyPortable(output:unknown,plan:Workflow,evaluate=decide){
   const {cases}=checks.parse(output);
   const results=cases.map(({event,lookup,additional,after,facts,actions,deferred},i)=>{
@@ -109,8 +137,8 @@ export function nvidiaFree(env:NodeJS.ProcessEnv){
 export async function chat(role:Role,input:unknown,root:string,runId:string,product:string,moldVersion:string,loopIteration:number,
   env:NodeJS.ProcessEnv=process.env,request:typeof fetch=fetch){
   const nvidia=env.HARNESS_WORKFLOW_PROVIDER==="nvidia-free";
-  if(nvidia && (runId!=="copper" || env.HARNESS_SYNTHETIC_TRACE!=="1" || env.SIMHOURS_BUDGET_USD!=="0"))
-    throw Error("NVIDIA adapter restricted to synthetic Copperline");
+  if(nvidia && (!["copper","harbor"].includes(runId) || env.HARNESS_SYNTHETIC_TRACE!=="1" || env.SIMHOURS_BUDGET_USD!=="0"))
+    throw Error("NVIDIA adapter restricted to synthetic test runs");
   const free=nvidia?nvidiaFree(env):env.HARNESS_WORKFLOW_PROVIDER==="openrouter-free"?freeRouter(env):undefined;
   const key=free?free.keys[role]:env.SIMHOURS_MODEL_API_KEY;
   const model=modelNames(env)[role];
@@ -140,7 +168,7 @@ export async function chat(role:Role,input:unknown,root:string,runId:string,prod
   if(nvidia){
     guide+=" Use literal field names taken from the interviews. A completed denial or a completed action has deferred=false. Only waiting for a future decision means deferred=true. Ignore irrelevant facts on unconditional events.";
     guide+=role==="builder"
-      ?" Before returning JSON check every route. The last rule MUST have condition:null even when a complementary condition is implied. An unconditional event has exactly one rule with condition:null. Respect compilerFeedback when repairing."
+      ?" Before returning JSON check every route. The last rule MUST have condition:null even when a complementary condition is implied. An unconditional event has exactly one rule with condition:null. For callback routes set after to the triggering event ID, otherwise null. Respect compilerFeedback when repairing."
       :" Include a separate overlap case with both conditions triggered and first-match precedence. Every numeric threshold requires three examples around it with earlier conditions false.";
   }
   const instructions=nvidia && role==="builder" ? [
@@ -149,7 +177,16 @@ export async function chat(role:Role,input:unknown,root:string,runId:string,prod
     'Example for two unrelated events. If frozen is true stop processing, if size exceeds 8 await manual review, otherwise save. For the other event always archive.',
     '{"routes":[{"event":"form.new","reads":["load_form"],"after":null,"rules":[{"condition":{"field":"frozen","operator":"=","value":true},"actions":["stop"],"deferred":false},{"condition":{"field":"size","operator":">","value":8},"actions":["manual"],"deferred":true},{"condition":null,"actions":["save"],"deferred":false}]},{"event":"file.old","reads":["load_file"],"after":null,"rules":[{"condition":null,"actions":["archive"],"deferred":false}]}]}',
     'Return a single JSON object. Replace all example names and thresholds. For Boolean values the only valid operator is "=". Follow compilerFeedback on repair.'
+  ].join(" ") : nvidia ? [
+    "Independently design test cases from staff statements. Return JSON with a cases array. Each case has event, lookup, facts, actions (ordered array), deferred (boolean).",
+    'If an event is a callback, EVERY such case must ALSO include "after" with the originating event ID, as a sibling of "lookup". Example: {"event":"review.done","after":"form.new","lookup":"read_result","facts":{"accepted":false},"actions":["stop"],"deferred":false}.',
+    "Facts must be JSON booleans or integers ONLY. Exclude customer text, comments, notes, IDs and strings. Include every decision field relevant to the current event, even for precedence cases. For callbacks include only fields from the callback lookup.",
+    "For each combination of boolean values, cross it with all three integer boundary values (threshold minus one, threshold, threshold plus one). This includes overlapping conditions. Apply strict versus inclusive cutoffs literally.",
+    "For multiple reads include additional as an ordered list and prefix fields with tool names. Use bare fields for one read. Never include after on independent events. Cover every event."
   ].join(" ") : prompts[role];
+  if(nvidia && role==="examiner" && input && typeof input==="object" && "additionalInputs" in input){
+    guide=" Supplemental examination. Return ONLY cases for the supplied additionalInputs, one per input. Copy event and facts exactly. Determine lookup, after where applicable, ordered actions and deferred from the interviews. Do not omit any supplied fact.";
+  }
   const body=JSON.stringify({model,max_tokens,
     ...(paidTest?{provider:{max_price:{prompt:0.4,completion:1.6,request:0}},temperature:0}:{}),
     ...(nvidia?{temperature:0,stream:false,...(model.includes("nemotron-3.5")?{chat_template_kwargs:{enable_thinking:false}}:{})}:free?{provider:{max_price:{prompt:0,completion:0,request:0}},plugins:[],...(model.startsWith("nvidia/")?{reasoning:{enabled:false}}:{}),temperature:0}:{}),response_format:{type:"json_object"},messages:[
@@ -207,7 +244,7 @@ export async function chat(role:Role,input:unknown,root:string,runId:string,prod
     const raw=z.string().parse(data.choices[0].message.content);
     const result=role==="builder"?decodeBuilder(raw):JSON.parse(raw);
     if((free || paidTest) && env.HARNESS_SYNTHETIC_TRACE==="1")
-      writeFileSync(join(root,"ledger",product+"-"+role+"-"+loopIteration+".json"),JSON.stringify(result),{mode:0o600});
+      writeFileSync(join(root,"ledger",product+"-"+(nvidia?moldVersion+"-":"")+role+"-"+loopIteration+".json"),JSON.stringify(result),{mode:0o600});
     ok=true;
     return result;
   }catch(error){

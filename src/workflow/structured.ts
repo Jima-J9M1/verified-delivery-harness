@@ -28,8 +28,32 @@ export function canonicalField(field:string,reads:string[]){
   return field;
 }
 
+// Some generators emit an exhaustive pair followed by an unreachable empty
+// default. Only fold exact complements of the same, already type-checked fact.
+function canonicalDraft(input:unknown){
+  const parsed=workflowDraft.safeParse(input);
+  if(parsed.success)return parsed.data;
+  const candidate=z.object({routes:z.array(z.object({rules:z.array(z.unknown()).max(99)}).passthrough()).max(50)}).strict().safeParse(input);
+  if(!candidate.success)throw parsed.error;
+  for(const route of candidate.data.routes){
+    const rules=route.rules;
+    const empty=z.strictObject({condition:z.null(),actions:z.array(z.never()).length(0),deferred:z.literal(false)});
+    if(rules.length<3 || !empty.safeParse(rules.at(-1)).success)continue;
+    const pair=workflowDraft.shape.routes.element.shape.rules.element.array().safeParse(rules.slice(-3,-1));
+    if(!pair.success)continue;
+    const [a,b]=pair.data.map(rule=>rule.condition);
+    if(!a||!b||a.field!==b.field)continue;
+    const opposite:Record<string,string>={"<":">=",">=":"<",">":"<=","<=":">"};
+    const full=typeof a.value==="boolean"
+      ? typeof b.value==="boolean" && a.operator==="=" && b.operator==="=" && a.value!==b.value
+      : a.value===b.value && opposite[a.operator]===b.operator;
+    if(full)rules.splice(-2,2,{...pair.data[1],condition:null});
+  }
+  return workflowDraft.parse(candidate.data);
+}
+
 export function compileDraft(input:unknown){
-  const {routes}=workflowDraft.parse(input);
+  const {routes}=canonicalDraft(input);
   const lines:string[]=[];
   for(const route of routes){
     const {event,after,reads,rules}=route;

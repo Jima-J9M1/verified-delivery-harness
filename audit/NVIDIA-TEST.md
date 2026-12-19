@@ -15,6 +15,6 @@ The synthetic run on 19 December used Nemotron 3.5 Lightning for planning and Po
 
 [Plan](nvidia-copper/product-f687623c-builder-1.json) · [Independent cases](nvidia-copper/product-f687623c-examiner-1.json) · [Ledger](nvidia-copper/product-f687623c.jsonl) · [Release checks](nvidia-copper/release.jsonl)
 
-Earlier attempts included timeouts, a model-name mismatch and invalid drafts. The final prompt included a worked example with similar decision structure and different names. This is a known synthetic regression, so generalization requires a fresh world. The current NVIDIA adapter restricts model calls to the Copperline synthetic run. Approval and delivery behavior in other worlds has not been graded with these models.
+Earlier attempts included timeouts, a model-name mismatch and invalid drafts. The final prompt included a worked example with similar decision structure and different names. This is a known synthetic regression, so generalization requires a fresh world. The NVIDIA adapter now permits Copperline and [Harbor Logistics](HARBOR.md) synthetic runs. Approval and delivery behavior in other worlds has not been graded with these models.
 
 NVIDIA did not return a price. The ledger flags those calls with costReported=false. A zero in the local budget column cannot verify provider billing. The paid OpenRouter key was excluded.

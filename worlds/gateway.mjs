@@ -14,7 +14,9 @@ export async function gateway(mode='gate'){
     const {model,messages}=JSON.parse(body)
     const input=JSON.parse(messages[1].content)
     calls.push({model,input})
-    const output=mode==="replay"?JSON.parse(readFileSync(new URL(
+    const output=mode==="harbor"?JSON.parse(readFileSync(new URL(
+      "../audit/harbor/"+(input.change?"v2":"v1")+"-"+(model==="build-fixture"?"builder-1":input.additionalInputs?"examiner-3":"examiner-1")+".json",import.meta.url),"utf8"))
+      :mode==="replay"?JSON.parse(readFileSync(new URL(
       model==="exam-fixture"?"./fixtures/copper-exam.json":"./fixtures/copper-draft.json",import.meta.url),"utf8"))
       :model==="exam-fixture"?{cases:[
       ...[3,4,5].map(quantity=>({event:"loan.requested",lookup:"read_loan",facts:{quantity,overdue:false},
@@ -38,6 +40,7 @@ export async function gateway(mode='gate'){
   return {calls,close:()=>server.close(),env:{
     SIMHOURS_MODEL_OPENAI_BASE_URL:"http://127.0.0.1:"+server.address().port+"/v1",
     SIMHOURS_MODEL_API_KEY:key,SIMHOURS_BUDGET_USD:"0.1",HARNESS_MAX_USD_PER_MILLION:"2",
+    ...(mode==="harbor"?{HARNESS_EXPAND_EXAM:"1"}:{}),
     HARNESS_WORKFLOW_PROVIDER:"openai-compatible",HARNESS_BUILDER_MODEL:"build-fixture",
     HARNESS_EXAMINER_MODEL:"exam-fixture"}}
 }

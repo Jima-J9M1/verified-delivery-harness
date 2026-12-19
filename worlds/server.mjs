@@ -1,3 +1,4 @@
+import {harbor} from "./harbor.mjs"
 import express from "express"
 import {randomUUID} from "node:crypto"
 import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js"
@@ -6,11 +7,11 @@ import {z} from "zod"
 import {nightjar,archive,studio,gallery,copper,quay,meridian,spindle,tideway,parcel} from "./scenarios.mjs"
 import {cases,gradeSpindle,gradeTideway} from "./examiner.mjs"
 
-export async function serve(includeModel=false,includeGateway=false,includeParcel=false) {
+export async function serve(includeModel=false,includeGateway=false,includeParcel=false,includeHarbor=false) {
   const app=express()
   app.use(express.json())
   const states={}
-  for (const [key,spec] of Object.entries({nightjar,archive,studio,quay,meridian,spindle,tideway,...(includeParcel?{parcel}:{}),...(includeGateway?{copper}:{}),...(includeModel?{gallery}:{})})) {
+  for (const [key,spec] of Object.entries(includeHarbor?{harbor}:{nightjar,archive,studio,quay,meridian,spindle,tideway,...(includeParcel?{parcel}:{}),...(includeGateway?{copper}:{}),...(includeModel?{gallery}:{})})) {
     const state=states[key]={factory:randomUUID(),app:randomUUID(),revision:"v1",records:{},history:[],
       releases:[],exam:[],questions:0,replays:0,failures:0,forbidden:0}
     const effects=new Map()
@@ -108,7 +109,7 @@ export async function serve(includeModel=false,includeGateway=false,includeParce
             spec.apply(state,name,id,body)
             state.history.push({id,action:name})
             effects.set(k,JSON.stringify([name,id,body]))
-            if (!lost && key==="nightjar" && name==="book_slot") {
+            if (!lost && ((key==="nightjar" && name==="book_slot") || spec.loseReply?.(name,id))) {
               lost=true;state.failures++;throw Error("Simulated lost acknowledgment after write")
             }
           }

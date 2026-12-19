@@ -5,6 +5,8 @@
   "main": "index.js",
   "scripts": {
     "test": "tsc -p . && node --test dist/reliability.test.js dist/auth.test.js dist/checks/gate.test.js dist/discovery/discover.test.js dist/discovery/fieldSpecs.test.js dist/discovery/mold.test.js dist/discovery/routing.test.js dist/frontDoor.test.js dist/pipeline/changeOrderJob.test.js dist/pipeline/deploymentJob.test.js dist/pipeline/discoveryJob.test.js dist/pipeline/knownEngineJob.test.js dist/pipeline/orderPipeline.test.js dist/pipeline/productHomeJob.test.js dist/pipeline/releaseJob.test.js dist/pipeline/resumeStrandedOrders.test.js dist/policy/engine.test.js dist/productHome/cloneRepo.test.js dist/productHome/createProductHome.test.js dist/productHome/layout.test.js dist/relay/dispatcher.test.js dist/relay/relayLoop.test.js dist/release/orchestrate.test.js dist/release/processCandidateResolver.test.js dist/stageLoop/loop.test.js dist/stageLoop/routedHarness/protocol.test.js dist/stageLoop/routedHarness/routedHarnessRunner.test.js dist/stageLoop/routedHarness/wireRunner.test.js dist/ticketing/extract.test.js dist/ticketing/process.test.js dist/traffic/healthCheck.test.js dist/traffic/versionRegistry.test.js dist/watching/fileIssues.test.js dist/watching/watch.test.js dist/watching/wrapServices.test.js dist/workflow/compiler.test.js",
+    "test:harbor:replay": "npm run build && node worlds/run.mjs --harbor-replay",
+    "test:harbor": "npm run build && node adapters/nvidia-env.mjs --harbor",
     "test:nvidia": "npm run build && node adapters/nvidia-env.mjs",
     "test:worlds": "npm run build && node worlds/run.mjs",
     "build": "tsc -p .",

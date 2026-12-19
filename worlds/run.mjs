@@ -1,3 +1,5 @@
+import {harbor} from "./harbor.mjs"
+import {checkHarbor} from "./harbor-test.mjs"
 import {ollamaEnv,verifyPair} from "./modelPair.mjs"
 import {gateway} from "./gateway.mjs"
 import assert from "node:assert/strict"
@@ -20,7 +22,10 @@ const root=mkdtempSync("audit/worlds-")
 console.log(root)
 const paid=process.argv.includes("--paid-copper-once")
 if(paid && process.argv.length!==3)throw Error("Paid test must run alone")
-const nvidia=process.argv.includes("--nvidia-free")
+const harborReplay=process.argv.includes("--harbor-replay")
+if(harborReplay && process.argv.length!==3)throw Error("Harbor replay must run alone")
+const harborTest=harborReplay || process.argv.includes("--harbor-nvidia")
+const nvidia=(harborTest && !harborReplay) || process.argv.includes("--nvidia-free")
 if(nvidia && process.argv.length!==3)throw Error("NVIDIA test must run alone")
 const router=nvidia || paid || process.argv.includes("--openrouter-free")
 if(router && ["--ollama","--gateway","--model"].some(flag=>process.argv.includes(flag)))throw Error("Choose one model provider")
@@ -55,8 +60,8 @@ const replayTest=process.argv.includes("--replay-copper")
 if(replayTest && (router || local || process.argv.length!==3))throw Error("Offline replay must run alone")
 const invalidTest=process.argv.includes("--invalid-drafts")
 const repairTest=process.argv.includes("--compiler-repair")
-const fixture=replayTest?await gateway("replay"):process.argv.includes("--gateway")?await gateway(invalidTest?"invalid":repairTest?"compiler":"gate"):null
-const server=await serve(local,!!fixture || router)
+const fixture=harborReplay?await gateway("harbor"):replayTest?await gateway("replay"):process.argv.includes("--gateway")?await gateway(invalidTest?"invalid":repairTest?"compiler":"gate"):null
+const server=await serve(local,!!fixture || router,false,harborTest)
 const secret="whsec_"+randomBytes(32).toString("base64")
 const hook=new Webhook(secret)
 let proc,client,tamper=false
@@ -99,7 +104,7 @@ async function call(name,args){
 const products={}
 const virtual_now="2027-03-07T18:00:00Z"
 async function order(key,revision="v1"){
-  const spec=({nightjar,archive,studio,gallery,copper,quay,meridian,spindle,tideway})[key]
+  const spec=({harbor,nightjar,archive,studio,gallery,copper,quay,meridian,spindle,tideway})[key]
   const s=server.states[key]
   s.revision=revision
   const order_id=(key==="meridian"?"archive":key)+"-"+revision
@@ -126,6 +131,13 @@ try{
   assert.deepEqual(description.harnesses,["interview-v1"])
   assert.deepEqual(description.models,free?[free.HARNESS_BUILDER_MODEL,free.HARNESS_EXAMINER_MODEL]:fixture?["build-fixture","exam-fixture"]:pair?[pair.HARNESS_BUILDER_MODEL,pair.HARNESS_EXAMINER_MODEL]:local?["Apple Foundation Models"]:[])
   console.log("Configured models",description.models)
+  if(harborTest){
+    await checkHarbor({order,deliver,start,stop,state:server.states.harbor,products,root,harborReplay,
+      withTamper:async work=>{tamper=true;try{await work()}finally{tamper=false}}})
+  }else await runExistingWorlds()
+}finally{await stop();server.close();fixture?.close()}
+
+async function runExistingWorlds(){
   const first=await order("nightjar")
   assert.equal(first.state,"live")
   const n=server.states.nightjar
@@ -412,4 +424,4 @@ try{
   }
   writeFileSync(root+"/outcome.json",JSON.stringify(evidence,null,2))
   console.log("PASS all enabled worlds, failed revision contained, restart, signed delivery, effect counts and Git releases")
-}finally{await stop();server.close();fixture?.close()}
+}

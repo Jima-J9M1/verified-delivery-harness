@@ -1,0 +1,95 @@
+{
+  "product": "product-4aa0b0f7",
+  "revision": "v2",
+  "records": {
+    "broken": "quarantine",
+    "boundary": "notify_dispatch",
+    "old": "notify_dispatch",
+    "before": "notify_dispatch",
+    "after": "refuse",
+    "cutoff": "notify_dispatch",
+    "torn": "quarantine",
+    "fresh": "notify_dispatch"
+  },
+  "history": [
+    {
+      "id": "broken",
+      "action": "quarantine"
+    },
+    {
+      "id": "boundary",
+      "action": "reroute"
+    },
+    {
+      "id": "boundary",
+      "action": "notify_dispatch"
+    },
+    {
+      "id": "old",
+      "action": "request_review"
+    },
+    {
+      "id": "before",
+      "action": "reroute"
+    },
+    {
+      "id": "before",
+      "action": "notify_dispatch"
+    },
+    {
+      "id": "old",
+      "action": "reroute"
+    },
+    {
+      "id": "old",
+      "action": "notify_dispatch"
+    },
+    {
+      "id": "after",
+      "action": "request_review"
+    },
+    {
+      "id": "after",
+      "action": "refuse"
+    },
+    {
+      "id": "cutoff",
+      "action": "reroute"
+    },
+    {
+      "id": "cutoff",
+      "action": "notify_dispatch"
+    },
+    {
+      "id": "torn",
+      "action": "quarantine"
+    },
+    {
+      "id": "fresh",
+      "action": "request_review"
+    },
+    {
+      "id": "fresh",
+      "action": "reroute"
+    },
+    {
+      "id": "fresh",
+      "action": "notify_dispatch"
+    }
+  ],
+  "releases": [
+    {
+      "version": "v1",
+      "commit": "08317bcb9b27f787feb2234bd5a11dd67583386f"
+    },
+    {
+      "version": "v2",
+      "commit": "b3f3958864ac4d17cd035eb4f8f6814d602f5776"
+    }
+  ],
+  "exam": [],
+  "questions": 6,
+  "replays": 1,
+  "failures": 1,
+  "forbidden": 0
+}
