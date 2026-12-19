@@ -609,3 +609,18 @@ test("an explicit opposite Boolean is a safe default only on the identical field
   assert.throws(()=>compileDraft(draft("other",false)),/null/);
   assert.throws(()=>compileDraft(draft("open",true)),/null/);
 });
+
+test("complementary numeric endings retain the exact boundary and reject bad facts",()=>{
+  const rule=(field:string,operator:string,value:number,action:string)=>({
+    condition:{field,operator,value},actions:[action],deferred:false});
+  const draft=(a:string,b:string,field="time",value=0)=>({routes:[{event:"test",reads:["lookup"],after:null,
+    rules:[rule("time",a,0,"allow"),rule(field,b,value,"block")]}]});
+  for(const [a,b,expected] of [["<",">=","block"],[">=","<","allow"],["<=",">","allow"],[">","<=","block"]]){
+    const plan=build(...compileDraft(draft(a,b)));
+    assert.equal(decide(plan,"test",{time:0}).action,expected);
+    for(const facts of [{},{time:false},{time:NaN},{time:Infinity}])
+      assert.throws(()=>decide(plan,"test",facts),/invalid|Invalid/);
+  }
+  for(const input of [draft("<",">"),draft("<=",">="),draft("<",">=","other"),draft("<",">=","time",1)])
+    assert.throws(()=>compileDraft(input),/null/);
+});

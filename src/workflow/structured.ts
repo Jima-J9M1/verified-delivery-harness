@@ -28,20 +28,26 @@ export function canonicalField(field:string,reads:string[]){
   return field;
 }
 
+type Predicate=z.infer<typeof condition> | null | undefined;
+function complements(a:Predicate,b:Predicate){
+  if(!a || !b || a.field!==b.field)return false;
+  const opposite:Record<string,string>={"<":">=",">=":"<",">":"<=","<=":">"};
+  return typeof a.value==="boolean"
+    ? typeof b.value==="boolean" && a.operator==="=" && b.operator==="=" && a.value!==b.value
+    : a.value===b.value && opposite[a.operator]===b.operator;
+}
+
 // Some generators emit an exhaustive pair followed by an unreachable empty
 // default. Only fold exact complements of the same, already type-checked fact.
 function canonicalDraft(input:unknown){
   const parsed=workflowDraft.safeParse(input);
   if(parsed.success){
     // The interpreter checks the field type before taking either branch.
-    // An explicit opposite Boolean is therefore equivalent to the fallback.
+    // An explicit complementary test is therefore equivalent to the fallback.
     for(const {rules} of parsed.data.routes){
       const a=rules.at(-2)?.condition;
       const last=rules.at(-1)!;
-      const b=last.condition;
-      if(a && b && a.field===b.field && a.operator==="=" && b.operator==="=" &&
-         typeof a.value==="boolean" && typeof b.value==="boolean" && a.value!==b.value)
-        last.condition=null;
+      if(complements(a,last.condition))last.condition=null;
     }
     return parsed.data;
   }
@@ -54,12 +60,7 @@ function canonicalDraft(input:unknown){
     const pair=workflowDraft.shape.routes.element.shape.rules.element.array().safeParse(rules.slice(-3,-1));
     if(!pair.success)continue;
     const [a,b]=pair.data.map(rule=>rule.condition);
-    if(!a||!b||a.field!==b.field)continue;
-    const opposite:Record<string,string>={"<":">=",">=":"<",">":"<=","<=":">"};
-    const full=typeof a.value==="boolean"
-      ? typeof b.value==="boolean" && a.operator==="=" && b.operator==="=" && a.value!==b.value
-      : a.value===b.value && opposite[a.operator]===b.operator;
-    if(full)rules.splice(-2,2,{...pair.data[1],condition:null});
+    if(complements(a,b))rules.splice(-2,2,{...pair.data[1],condition:null});
   }
   return workflowDraft.parse(candidate.data);
 }
