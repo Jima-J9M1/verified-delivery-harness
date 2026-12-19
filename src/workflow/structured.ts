@@ -1,0 +1,57 @@
+import { z } from "zod";
+import { appendFile, mkdir } from "node:fs/promises";
+import { join } from "node:path";
+
+const id=z.string().regex(/^[A-Za-z_]\w*$/).max(128);
+const event=z.string().regex(/^[\w.]+$/).max(128);
+const condition=z.strictObject({
+  field:z.string().regex(/^(?:[A-Za-z_]\w*\.)?[A-Za-z_]\w*$/).max(256),
+  operator:z.enum(["=",">",">=","<","<="]),
+  value:z.union([z.boolean(),z.number().int().min(-Number.MAX_SAFE_INTEGER+1).max(Number.MAX_SAFE_INTEGER-1)])
+});
+export const workflowDraft=z.strictObject({routes:z.array(z.strictObject({
+  event,reads:z.array(id).min(1).max(4),after:event.nullable(),
+  rules:z.array(z.strictObject({
+    condition:condition.nullable(),actions:z.array(id).min(1).max(8),deferred:z.boolean()
+  })).min(1).max(99)
+})).min(1).max(50)});
+export const builderSchema=z.toJSONSchema(workflowDraft,{target:"draft-7"});
+
+// Only trusted code emits syntax for the shared interview compiler.
+// Models cannot set priorities, bind arguments or supply executable code.
+export function compileDraft(input:unknown){
+  const {routes}=workflowDraft.parse(input);
+  const lines:string[]=[];
+  for(const route of routes){
+    const {event,after,reads,rules}=route;
+    lines.push("For "+event+(after?" after "+after:"")+" read "+reads.join(" and ")+".");
+    for(const [i,{condition:c,actions,deferred}] of rules.entries()){
+      if((i===rules.length-1)!==(c===null))throw Error("Only the last rule must have condition null for "+event);
+      if(c && typeof c.value==="boolean" && c.operator!=="=")throw Error("Boolean conditions require equality");
+      const test=c?"if "+c.field+" "+c.operator+" "+c.value:"otherwise";
+      lines.push(event+" "+(i+1)+": "+test+" then "+(deferred?"defer ":"do ")+actions.join(" then ")+".");
+    }
+  }
+  if(lines.length>100)throw Error("Workflow exceeds 100 statements");
+  return lines;
+}
+
+export class MalformedDraft extends Error {
+  constructor(readonly raw:string){super("Return one valid JSON object with routes");}
+}
+export function decodeBuilder(raw:string){
+  try{return JSON.parse(raw);}catch{throw new MalformedDraft(raw);}
+}
+
+export class DraftRejected extends Error {}
+export function compilerMessage(error:unknown){
+  if(error instanceof z.ZodError)return error.issues.slice(0,6)
+    .map(issue=>issue.path.join(".")+" "+issue.message).join(", ").slice(0,800);
+  return error instanceof Error?error.message.slice(0,800):"Invalid workflow";
+}
+
+export async function recordDraft(root:string,product:string,record:Record<string,unknown>){
+  const dir=join(root,"workflow-drafts");
+  await mkdir(dir,{recursive:true,mode:0o700});
+  await appendFile(join(dir,product+".jsonl"),JSON.stringify({...record,at:new Date().toISOString()})+"\n",{mode:0o600});
+}

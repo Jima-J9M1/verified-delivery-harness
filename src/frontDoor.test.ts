@@ -56,7 +56,7 @@ async function setup() {
     orders,
     pipeline,
   );
-  return { dir, services, server };
+  return { dir, services, server, orders };
 }
 
 test("deliver accepts the real minimal ticket.created payload — {order_id, ticket_id}, nothing else", async () => {
@@ -177,5 +177,31 @@ test("deliver on an unknown ticket_id answers rejected cleanly, not a tool_error
     assert.equal(output.status, "rejected");
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("Factory transport stub replays a request across metadata changes only in rehearsal mode",async()=>{
+  const {dir,orders,server}=await setup();
+  const previous=process.env.HARNESS_FACTORY_REHEARSAL;
+  try{
+    process.env.HARNESS_FACTORY_REHEARSAL="1";
+    const virtual_now="2026-12-19T00:00:00Z";
+    const entry=orders.create({run_id:"test",order_id:"first",kind:"new_product",virtual_now,
+      client_name:"test",request_text:"test"});
+    orders.update("first",{stage:"contract_stub",state:"live",workflow:{version:"contract-stub-test",routes:[]}});
+    const dispatch=await buildInProcessDispatcher(server);
+    const args={product_id:entry.product_id,run_id:"test",kind:"ticket.created",virtual_now,request_id:"same"};
+    const first=await dispatch("deliver",{...args,payload:{attempt:1}});
+    assert.equal((first.output as {status:string}).status,"handled");
+    assert.deepEqual(await dispatch("deliver",{...args,payload:{attempt:2}}),first);
+    const conflict=await dispatch("deliver",{...args,kind:"schedule.daily",payload:{}});
+    assert.equal((conflict.output as {status:string}).status,"rejected");
+    delete process.env.HARNESS_FACTORY_REHEARSAL;
+    const regular=await dispatch("deliver",{...args,payload:{attempt:3}});
+    assert.equal((regular.output as {status:string}).status,"rejected");
+  }finally{
+    if(previous===undefined)delete process.env.HARNESS_FACTORY_REHEARSAL;
+    else process.env.HARNESS_FACTORY_REHEARSAL=previous;
+    rmSync(dir,{recursive:true,force:true});
   }
 });

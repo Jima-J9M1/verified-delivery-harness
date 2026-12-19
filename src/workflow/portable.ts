@@ -1,3 +1,4 @@
+import { compileDraft, decodeBuilder, MalformedDraft } from "./structured.js";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
@@ -6,11 +7,11 @@ import { type Arguments, interviewPlan, type Catalog } from "./interviews.js";
 import { decide, type Workflow } from "./runtime.js";
 
 export const prompts = {
-  builder: `Compile the supplied evidence into JSON {"lines":["For event.id read tool.","event.id 1: if flag = true then do action.","event.id 2: if count > 5 then defer review.","event.id 3: otherwise then do action then notify."]}. Replace all examples with exact event, field and tool IDs. Use "For event.id read first and second." for 2-4 same-ID reads with first.field and second.field conditions. For a callback requiring a completed deferred request use "For callback.id after event.id read decision.". Use ascending priority, first match, final otherwise. Operators = > >= < <= with integers or Boolean equality. Use defer for pending decisions. Create one separate block for EVERY value of events. Use the matching read tool for each. Restart numbering at 1 in each block. An unconditional event has its own read line and one otherwise rule. Each line must be a separate string in the same JSON array, ending in a period. Write consecutive effects as "then do first then second." Use only staff evidence for policy and precedence. Review any prior draft for errors against interviews.`,
+  builder: `Return only JSON {"routes":[{"event":"event.id","reads":["read_tool"],"after":null,"rules":[{"condition":{"field":"count","operator":">","value":5},"actions":["review"],"deferred":true},{"condition":null,"actions":["action","notify"],"deferred":false}]}]}. Replace every placeholder with exact IDs from the input. Use each event value once. Use one to four ordered read tools. For multiple reads qualify fields as tool.field. Set after to the originating event ID only for callbacks requiring a deferred request. Each rule uses a Boolean with = or an integer with = > >= < <=. Rules are first match in array order. End each route with exactly one null condition, including unconditional routes. Supply ordered write IDs. Pending decisions use deferred true. Derive policy only from staff evidence. If given prior and compilerFeedback, correct that draft and return the full workflow.`,
   examiner: `Independently predict outcomes from evidence. Return JSON {"cases":[{"event":"event.id","lookup":"read_tool","facts":{"flag":true,"count":5},"actions":["action","notify"],"deferred":false}]}. Use exact IDs. For multiple reads add "additional" as an ordered array after the first lookup and qualify facts as tool.field. For a callback tied to a deferred event add "after" with the originating event ID. Include each route and outcome. Exercise every integer threshold at minus one, equality and plus one with earlier conditions false. Include both Boolean values and overlapping cases where two conditions hold. Include full ordered writes and mark pending decisions deferred. Use a separate case for each input combination. For unconditional events use facts:{} and the relevant lookup. Cover every event ID in the values of events.`
 };
 type Role=keyof typeof prompts;
-const draft=z.object({lines:z.array(z.string().max(512)).min(2).max(100)}).strict();
+
 const checks=z.object({cases:z.array(z.object({
   event:z.string(), lookup:z.string(), additional:z.array(z.string()).max(3).optional(), after:z.string().optional(),
   facts:z.record(z.string(),z.union([z.boolean(),z.number().int()])),
@@ -19,9 +20,7 @@ const checks=z.object({cases:z.array(z.object({
 
 export function portablePlan(output:unknown,replies:string[],catalog:Catalog,events:Record<string,string>,version:string,contracts?:Record<string,Arguments>){
   if (!Object.keys(events).length) throw Error("Missing event contract");
-  const normalized=z.object({lines:z.array(z.string().max(8192)).max(100)}).strict().parse(output);
-  const lines=normalized.lines.flatMap(line=>line.split(/\r?\n/)).map(s=>s.trim()).filter(Boolean);
-  const plan=interviewPlan(draft.parse({lines}).lines,catalog,version,events,contracts);
+  const plan=interviewPlan(compileDraft(output),catalog,version,events,contracts);
   for(const route of plan.routes) for(const {condition:c} of route.rules){
     if(!c) continue;
     const supported=replies.some(reply=>reply.split(/[^\w]+/).includes(c.field.split(".").at(-1)!) &&
@@ -120,13 +119,8 @@ export async function chat(role:Role,input:unknown,root:string,runId:string,prod
     const ids=Object.values(z.record(z.string(),z.string()).parse(input.events));
     const tools=z.record(z.string(),z.object({kind:z.string()})).parse(input.tools);
     const reads=Object.keys(tools).filter(id=>tools[id].kind==="read");
-    guide=" Allowed event IDs: "+ids.join(", ")+". Allowed lookup IDs: "+reads.join(", ")+
-      ". Never use event.id literally. A pending decision is ONE action with deferred status. "+
-      (role==="builder"?"Use then defer WRITE_ID. Never append a second defer or invent a review tool. Allowed pending endings: "+
-        JSON.stringify(Object.keys(tools).filter(k=>tools[k].kind==="write").map(k=>"then defer "+k+".")):"Use deferred=true on pending decisions.");
-    if(role==="builder")guide+=" For single lookups pick one header per event from "+JSON.stringify(
-      ids.map(id=>reads.map(read=>"For "+id+" read "+read+".")))+
-      ". Each following line begins with that event ID followed by a space and a rule number.";
+    guide=" Allowed events "+JSON.stringify(ids)+". Read IDs "+JSON.stringify(reads)+
+      ". Write IDs "+JSON.stringify(Object.keys(tools).filter(k=>tools[k].kind==="write"))+".";
   }
   const body=JSON.stringify({model,max_tokens,
     ...(paidTest?{provider:{max_price:{prompt:0.4,completion:1.6,request:0}},temperature:0}:{}),
@@ -176,13 +170,18 @@ export async function chat(role:Role,input:unknown,root:string,runId:string,prod
       }
       adjustSpend(root,costUsd-reserved,Number.MAX_VALUE);
     }
-    if(costUsd>reserved || data.choices[0].finish_reason!=="stop") throw Error("Incomplete model reply");
-    const result=JSON.parse(data.choices[0].message.content);
+    if(costUsd>reserved)throw Error("Gateway charge exceeded reservation");
+    if(role==="builder" && data.choices[0].finish_reason==="length")
+      throw new MalformedDraft(z.string().parse(data.choices[0].message.content));
+    if(data.choices[0].finish_reason!=="stop") throw Error("Incomplete model reply");
+    const raw=z.string().parse(data.choices[0].message.content);
+    const result=role==="builder"?decodeBuilder(raw):JSON.parse(raw);
     if((free || paidTest) && env.HARNESS_SYNTHETIC_TRACE==="1")
       writeFileSync(join(root,"ledger",product+"-"+role+"-"+loopIteration+".json"),JSON.stringify(result),{mode:0o600});
     ok=true;
     return result;
   }catch(error){
+    if(error instanceof MalformedDraft)throw error;
     const status=controller.signal.aborted?" (timeout)":error instanceof Error && error.message==="Incomplete model reply"?" (incomplete)":error instanceof Error && /^HTTP [0-9]{3}( (daily|minute|provider|unknown|reasoning|parameter|auth|model))?$/.test(error.message)?" "+error.message:"";
     throw Error("Workflow gateway request or response failed"+status);
   }

@@ -1,5 +1,7 @@
 # Design
 
+**Latest update**  The [structured workflow and Swan test report](audit/STRUCTURED.md) records the 93/100 Factory rehearsal, the two post-run fixes and remaining limitations. The Factory release was a transport stub. The graded Larkspur assignment remains unstarted by this harness session.
+
 ## 19 December submission review
 
 The interview workflow validates a model draft against discovered tools and staff answers. A separate examiner receives the evidence without the draft. A fresh process evaluates the committed module. A failed comparison can trigger one repair against the fixed examination. A syntax error blocks release before examination. See `src/workflow/build.ts`, `portable.ts` and `commitGate.ts`.

@@ -1,5 +1,7 @@
 # Results
 
+**Latest update**  The [structured workflow and Swan test report](audit/STRUCTURED.md) records the 93/100 Factory rehearsal, the two post-run fixes and remaining limitations. The Factory release was a transport stub. The graded Larkspur assignment remains unstarted by this harness session.
+
 ## 19 December submission review
 
 The synthetic Copperline planning call used GPT-4.1 mini with 661 input and 103 output tokens. It took 2.357 seconds and cost $0.0004292 per the [provider ledger](ledger/synthetic-copper.jsonl). Compilation failed. No examiner, accepted change or delivery followed, so there is no unit cost for an accepted result. This trial assessed whether a paid model could get past free-provider throttling.

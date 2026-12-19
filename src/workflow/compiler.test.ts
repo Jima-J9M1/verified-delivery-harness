@@ -100,14 +100,23 @@ test("gateway plan binds numeric evidence and required event names",()=>{
   const tools:Catalog=new Map([...catalog].map(([name,kind])=>[name,{
     kind:kind==="read"?"read":"write",title:name,ref:"id"
   }]));
-  const output={lines:[source,guard,fallback]};
+  const output={routes:[{event:"sample.event",reads:["lookup"],after:null,rules:[
+    {condition:{field:"count",operator:">=",value:5},actions:["block"],deferred:false},
+    {condition:null,actions:["allow"],deferred:false}
+  ]}]};
   const parse=(reply:string)=>portablePlan(output,[reply],tools,{request:"sample.event"},"v1");
   assert.throws(()=>parse("count limit 50"),/evidence/);
   assert.throws(()=>parse("discount limit 5"),/evidence/);
   assert.throws(()=>portablePlan(output,["count limit 5"],tools,{},"v1"),/event/);
   assert.equal(parse("count limit 5").routes.length,1);
-  const wrapped={lines:[output.lines.join("\n")]};
-  assert.deepEqual(portablePlan(wrapped,["count limit 5"],tools,{request:"sample.event"},"v1"),parse("count limit 5"));
+  assert.throws(()=>portablePlan({lines:[source,guard,fallback]},["count limit 5"],tools,{request:"sample.event"},"v1"));
+  const change=(patch:object)=>portablePlan({routes:[{...output.routes[0],...patch}]},["count limit 5"],tools,{request:"sample.event"},"v1");
+  assert.throws(()=>change({reads:["lookup.\nFor unsafe read x"]}));
+  assert.throws(()=>change({reads:["block"]}));
+  assert.throws(()=>change({rules:output.routes[0].rules.slice(0,1)}));
+  assert.throws(()=>change({rules:[{condition:null,actions:["missing"],deferred:false}]}));
+  assert.throws(()=>change({rules:[{...output.routes[0].rules[0],condition:{field:"count",operator:">",value:true}},output.routes[0].rules[1]]}));
+  assert.throws(()=>change({code:"return true"}));
 });
 
 test("gateway checks catch missing overlaps, wrong reads and missing boundary cases",()=>{

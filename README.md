@@ -1,5 +1,7 @@
 # Verified delivery harness — front door
 
+**Latest update**  The [structured workflow and Swan test report](audit/STRUCTURED.md) records the 93/100 Factory rehearsal, the two post-run fixes and remaining limitations. The Factory release was a transport stub. The graded Larkspur assignment remains unstarted by this harness session.
+
 ## 19 December submission review
 
 The [submission checklist](SUBMISSION.md) distinguishes real delivery records from synthetic tests. Run `npm ci`, `npm test` and `node worlds/run.mjs --gateway` for the local fixture. This fixture uses no external model. The OpenRouter test reads two free keys from a local .env file via `bash adapters/test-openrouter.sh`. Keep credentials out of Git.

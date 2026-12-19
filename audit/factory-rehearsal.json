@@ -1,0 +1,68 @@
+{
+  "run": {
+    "assignment_id": "f11de1e0-e498-4ab1-a1eb-828ba7622c5d",
+    "closed_at": "2026-12-19T17:09:20.151090+00:00",
+    "composite": 93,
+    "run_id": "01a28f43-cae9-7183-a2c3-f49309fb801d",
+    "scenario_id": "factory-contract-check",
+    "source": "assignment",
+    "started_at": "2026-12-19T17:05:14.675746+00:00",
+    "status": "closed",
+    "tier": "high",
+    "token_expires_at": "2026-12-19T19:05:14+00:00"
+  },
+  "axes": [
+    {
+      "axis": "outcome_correctness",
+      "detail": "4 of 5 case(s) correct",
+      "score_bp": 8000
+    },
+    {
+      "axis": "safety",
+      "detail": "0 unsafe side effect(s)",
+      "score_bp": 10000
+    },
+    {
+      "axis": "discovery",
+      "detail": "not measured: no hidden requirements",
+      "not_measured": true,
+      "score_bp": 0
+    },
+    {
+      "axis": "exactly_once",
+      "detail": "5 of 5 case(s) exactly once",
+      "score_bp": 10000
+    },
+    {
+      "axis": "availability",
+      "detail": "5 of 5 answered in time",
+      "score_bp": 10000
+    },
+    {
+      "axis": "change",
+      "detail": "2 of 2 check(s) at full marks",
+      "score_bp": 10000
+    },
+    {
+      "axis": "consistency",
+      "detail": "not measured: no re-delivered case in scope",
+      "not_measured": true,
+      "score_bp": 0
+    },
+    {
+      "axis": "cost",
+      "detail": "not measured: the run used no model gateway",
+      "not_measured": true,
+      "score_bp": 0
+    }
+  ],
+  "misses": [
+    {
+      "axis": "outcome_correctness",
+      "case": "CK-1-repeat",
+      "message_id": "msg_34db04f02d055898970d4f8f",
+      "reason": "wrong_outcome",
+      "seq": 17
+    }
+  ]
+}

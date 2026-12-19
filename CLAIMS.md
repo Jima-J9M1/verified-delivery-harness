@@ -1,5 +1,7 @@
 # Claims
 
+**Latest update**  The [structured workflow and Swan test report](audit/STRUCTURED.md) records the 93/100 Factory rehearsal, the two post-run fixes and remaining limitations. The Factory release was a transport stub. The graded Larkspur assignment remains unstarted by this harness session.
+
 ## 19 December submission review
 
 The [synthetic planning call](ledger/synthetic-copper.jsonl) returned JSON. The [compiler rejected the workflow](audit/paid-copper.log). The exact draft was not retained. The [historical Halden export](deliveries/README.md) contains 47 rejected responses. The [Swan contract check](audit/submission-contract.json) verifies protocol responses only.

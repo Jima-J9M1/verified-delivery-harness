@@ -1,5 +1,7 @@
 # Releases
 
+**Latest update**  The [structured workflow and Swan test report](audit/STRUCTURED.md) records the 93/100 Factory rehearsal, the two post-run fixes and remaining limitations. The Factory release was a transport stub. The graded Larkspur assignment remains unstarted by this harness session.
+
 ## 19 December submission review
 
 The paid Copperline trial produced no release. No graded Friday client release is evidenced in this snapshot. The historical Halden entries below lack verifiable product commits.

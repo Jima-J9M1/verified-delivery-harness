@@ -274,11 +274,14 @@ export function buildFrontDoorServer(
     },
     async (input) => {
       const structuredContent = await idempotency.getOrCompute(orderKey(input.run_id, input.order_id), async () => {
+        // The Factory driver can reference the originating order instead of its product UUID.
+        const target=input.kind==="change" && input.product_id
+          ? orders.get(input.product_id,input.run_id) : undefined;
         const record = orders.create({
           order_id: input.order_id,
           run_id: input.run_id,
           kind: input.kind,
-          product_id: input.product_id,
+          product_id: target?.kind==="new_product" ? target.product_id : input.product_id,
           client_name: input.client_name,
           request_text: input.request_text,
           virtual_now: input.virtual_now,
@@ -384,7 +387,11 @@ export function buildFrontDoorServer(
       const product = owner?.kind === "new_product" ? owner.product_id : input.product_id;
       const run = input.run_id ?? owner?.run_id;
       const key = deliveryKey(input.request_id, product, run);
-      const digest = fingerprint(input.kind, input.payload);
+      // Transport-only rehearsals consume no payload fields. Real workflows still
+      // compare the entire payload to reject conflicting requests.
+      const transportOnly=process.env.HARNESS_FACTORY_REHEARSAL==="1" && owner?.stage==="contract_stub"
+        && owner.run_id===run && owner.workflow?.routes.length===0 && owner.workflow.version.startsWith("contract-stub-");
+      const digest = fingerprint(input.kind, transportOnly ? null : input.payload);
       const serve = async () => {
         // Section 7 step 1: capture whichever version is live *right now* and hold that exact
         // reference for the whole call — never re-read partway through. release() in the

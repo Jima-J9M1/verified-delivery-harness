@@ -98,8 +98,9 @@ try{
   assert.equal(x.status,"handled")
   assert.equal(state.history.length,1)
   state.revision="v2"
-  const change=await call("submit_order",{...order,order_id:"second",product_id,kind:"change",request_text:nightjar.changes.v2})
+  const change=await call("submit_order",{...order,order_id:"second",product_id:order.order_id,kind:"change",request_text:nightjar.changes.v2})
   assert.equal(change.accepted,true)
+  assert.equal(change.product_id,product_id)
   await live("second")
   const z=await call("deliver",{...input,request_id:"two",payload:{id:"E"}})
   assert.equal(z.served_by_version,product_id+"@v2")

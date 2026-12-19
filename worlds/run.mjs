@@ -42,7 +42,9 @@ if(free && !paid){
 const pair=process.argv.includes("--ollama")?ollamaEnv():null
 if(pair && (process.argv.includes("--model") || process.argv.includes("--gateway")))throw Error("Choose one model provider")
 const local=!!pair || process.argv.includes("--model")
-const fixture=process.argv.includes("--gateway")?await gateway():null
+const invalidTest=process.argv.includes("--invalid-drafts")
+const repairTest=process.argv.includes("--compiler-repair")
+const fixture=process.argv.includes("--gateway")?await gateway(invalidTest?"invalid":repairTest?"compiler":"gate"):null
 const server=await serve(local,!!fixture || router)
 const secret="whsec_"+randomBytes(32).toString("base64")
 const hook=new Webhook(secret)
@@ -312,19 +314,39 @@ try{
     if(pair)verifyPair(root,products.gallery,pair,["v1"])
     console.log("PASS gallery with on-device model and no world-provided grading tools")
   }
-  if(fixture || free){
+  if(fixture && invalidTest){
+    const result=await order("copper")
+    assert.equal(result.state,"failed")
+    assert.deepEqual(fixture.calls.map(c=>c.model),["build-fixture","build-fixture"])
+    assert.equal(fixture.calls[1].input.prior,"{broken")
+    assert.match(fixture.calls[1].input.compilerFeedback,/valid JSON/)
+    const rows=readFileSync(root+"/data/workflow-drafts/"+products.copper+".jsonl","utf8").trim().split("\n").map(JSON.parse)
+    assert.deepEqual(rows.map(r=>r.attempt),[1,2])
+    assert.ok(rows.every(r=>r.draft==="{broken" && r.error))
+    assert.equal(server.states.copper.releases.length,0)
+    assert.equal(server.states.copper.history.length,0)
+    console.log("PASS two malformed drafts logged, no third call, no examiner, no release")
+  }else if(fixture || free){
     const result=await order("copper")
     assert.equal(result.state,"live",result.note)
     const state=server.states.copper
     assert.equal(state.releases.length,1)
     assert.equal(state.exam.length,0)
     if(fixture){
-      assert.deepEqual(fixture.calls.map(c=>c.model),["build-fixture","exam-fixture","build-fixture"])
-      const [first,exam,retry]=fixture.calls
+      const roles=repairTest?["build-fixture","build-fixture","exam-fixture"]:["build-fixture","exam-fixture","build-fixture"]
+      assert.deepEqual(fixture.calls.map(c=>c.model),roles)
+      const [first,exam,retry]=[fixture.calls[0],fixture.calls[repairTest?2:1],fixture.calls[repairTest?1:2]]
       assert.deepEqual(first.input,exam.input)
-      const {prior,...context}=retry.input
-      assert.ok(prior.lines)
+      const {prior,compilerFeedback,...context}=retry.input
+      assert.ok(prior.routes)
+      if(repairTest)assert.match(compilerFeedback,/operator/)
+      else assert.equal(compilerFeedback,undefined)
       assert.deepEqual(context,first.input)
+      const records=readFileSync(root+"/data/workflow-drafts/"+products.copper+".jsonl","utf8").trim().split("\n").map(JSON.parse)
+      assert.deepEqual(records.map(r=>r.attempt),[1,2])
+      assert.deepEqual(records[0].draft,prior)
+      assert.equal(records[0].error,compilerFeedback??null)
+      assert.equal(records[1].error,null)
       for(const secretValue of [state.factory,state.app,fixture.env.SIMHOURS_MODEL_API_KEY,"reserve now"])
         assert.ok(!JSON.stringify(fixture.calls).includes(secretValue))
     }
@@ -342,7 +364,7 @@ try{
       assert.ok(total<=(paid?0.06:0))
       console.log("PASS copper with OpenRouter",paid?"paid":"free",calls.length,"calls",total,"USD")
     }else{
-      assert.deepEqual(ledger.filter(r=>r.stage==="gate").map(r=>r.outcome),["fail","pass"])
+      assert.deepEqual(ledger.filter(r=>r.stage==="gate").map(r=>r.outcome),repairTest?["pass"]:["fail","pass"])
       assert.equal(ledger.filter(r=>r.harness==="workflow-gateway" && r.tokensIn===500 && r.tokensOut===200).length,3)
       assert.ok(Math.abs(JSON.parse(readFileSync(root+"/data/workflow-spend.json","utf8"))-0.0042)<1e-9)
       console.log("PASS copper gateway fixture, isolated examiner, precedence, repair, simulated spend")

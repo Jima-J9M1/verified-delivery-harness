@@ -3,7 +3,7 @@ import {createServer} from "node:http"
 import {once} from "node:events"
 import {randomUUID} from "node:crypto"
 
-export async function gateway(){
+export async function gateway(mode='gate'){
   const key=randomUUID(), calls=[]
   const server=createServer(async(req,res)=>{
     if(req.url!=="/v1/chat/completions" || req.headers.authorization!=="Bearer "+key)
@@ -18,16 +18,18 @@ export async function gateway(){
         actions:quantity===5?["request_review"]:["reserve","send_receipt"],deferred:quantity===5})),
       {event:"loan.requested",lookup:"read_loan",facts:{overdue:true,quantity:6},actions:["block_loan"],deferred:false},
       {event:"kit.returned",lookup:"read_kit",facts:{},actions:["check_in"],deferred:false}
-    ]}:{lines:[
-      "For loan.requested read read_loan.",
-      "loan.requested 1: if overdue = true then do block_loan.",
-      "loan.requested 2: if quantity "+(input.prior?">":">=")+" 4 then defer request_review.",
-      "loan.requested 3: otherwise then do reserve then send_receipt.",
-      "For kit.returned read read_kit.",
-      "kit.returned 1: otherwise then do check_in."
+    ]}:{routes:[
+      {event:"loan.requested",reads:["read_loan"],after:null,rules:[
+        {condition:{field:"overdue",operator:"=",value:true},actions:["block_loan"],deferred:false},
+        {condition:{field:"quantity",operator:input.prior?">":mode==="gate"?">=":"invalid",value:4},actions:["request_review"],deferred:true},
+        {condition:null,actions:["reserve","send_receipt"],deferred:false}
+      ]},
+      {event:"kit.returned",reads:["read_kit"],after:null,rules:[
+        {condition:null,actions:["check_in"],deferred:false}
+      ]}
     ]}
     res.end(JSON.stringify({usage:{prompt_tokens:500,completion_tokens:200},
-      choices:[{finish_reason:"stop",message:{content:JSON.stringify(output)}}]}))
+      choices:[{finish_reason:"stop",message:{content:mode==="invalid"?"{broken":JSON.stringify(output)}}]}))
   }).listen(0,"127.0.0.1")
   await once(server,"listening")
   return {calls,close:()=>server.close(),env:{

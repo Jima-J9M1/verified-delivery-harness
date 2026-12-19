@@ -1,3 +1,4 @@
+import { compilerMessage, DraftRejected, MalformedDraft, recordDraft } from "./structured.js";
 import { ollamaPair } from "./ollama.js";
 import { verifyWorkflowCommit } from "./commitGate.js";
 import { chat, portablePlan, verifyPortable } from "./portable.js";
@@ -30,17 +31,19 @@ async function discoverTools(world:WorldCredentials) {
   const client=await clientFor(world);
   const catalog:Catalog=new Map();
   const advertised=new Set<string>();
+  let scopedView=false;
   let cursor:string|undefined;
   do {
     const page=await client.listTools({cursor});
     for (const t of page.tools) {
       advertised.add(t.name);
+      if(t.name==="view")scopedView=Object.hasOwn(t.inputSchema.properties??{},"order_id");
       const b=binding(t);
       if (b) catalog.set(t.name,b);
     }
     cursor=page.nextCursor;
   } while (cursor);
-  return {catalog,advertised};
+  return {catalog,advertised,scopedView};
 }
 
 async function examine(world:WorldCredentials, plan:Workflow,cases:z.infer<typeof probes>,evaluate:typeof decide) {
@@ -76,9 +79,22 @@ export async function buildWorkflow(order:OrderRecord, orders:OrderStore, root:s
     if (!base || base.run_id!==order.run_id || base.world?.mcpUrl!==world.mcpUrl ||
         (order.kind==="change" && !base.workflow)) throw Error("Invalid change target");
     orders.update(id,{state:"discovering",stage:"interviews"});
-    const brief=briefSchema.parse(await callFactoryTool(world,"view",{order_id:id}));
+    const rehearsal=process.env.HARNESS_FACTORY_REHEARSAL==="1";
+    if(rehearsal){
+      const view=await callFactoryTool(world,"view",{}) as {scenario?:{id?:string;instruction_md?:string}};
+      if(view?.scenario?.id!=="factory-contract-check" || !view.scenario.instruction_md?.includes("stub release"))
+        throw Error("Rehearsal requires the Factory contract check scenario");
+      const version="contract-stub-"+createHash("sha256").update(id).digest("hex").slice(0,10);
+      const release={product_id:product,version,commit_sha:"",repo_url:"",notes:"Transport test stub only"};
+      if(order.kind==="new_product")await markBuildComplete(world,id,{version,notes:release.notes});
+      else await reportChangeLive(world,id,version);
+      orders.update(base.order_id,{workflow:{version,routes:[]},release,state:"live",stage:"contract_stub",note:release.notes});
+      if(base!==order)orders.update(id,{release,state:"live",stage:"contract_stub",note:release.notes});
+      return;
+    }
+    const {catalog,advertised,scopedView}=await discoverTools(world);
+    const brief=briefSchema.parse(await callFactoryTool(world,"view",scopedView?{order_id:id}:{}));
     if (brief.request!==order.request_text || brief.revision===base.workflow?.version) throw Error("Stale or mismatched brief");
-    const {catalog,advertised}=await discoverTools(world);
     const {catalog:appTools}=await discoverTools({mcpUrl:world.mcpUrl,factoryToken:world.appToken});
     for (const [name,b] of catalog) {
       if (JSON.stringify(appTools.get(name))!==JSON.stringify(b)) catalog.delete(name);
@@ -152,6 +168,30 @@ export async function buildWorkflow(order:OrderRecord, orders:OrderStore, root:s
     // Hold the same independent examination fixed across compiler retries.
     let expectations:unknown;
     let original:unknown;
+    let compilerFeedback:string|undefined;
+    async function buildPortable(attempt:number){
+      const input=attempt===1?context:{...context,prior:original,...(compilerFeedback?{compilerFeedback}:{})};
+      const trace={order:id,version:brief.revision,attempt};
+      try{
+        original=await workflowChat("builder",input,attempt);
+      }catch(err){
+        if(!(err instanceof MalformedDraft))throw err;
+        original=err.raw;
+        compilerFeedback=err.message;
+        await recordDraft(root,product,{...trace,draft:original,error:compilerFeedback});
+        throw new DraftRejected(compilerFeedback);
+      }
+      let plan:Workflow;
+      try{
+        plan=portablePlan(original,replies,catalog,brief.events,brief.revision,brief.arguments);
+      }catch(err){
+        compilerFeedback=compilerMessage(err);
+        await recordDraft(root,product,{...trace,draft:original,error:compilerFeedback});
+        throw new DraftRejected(compilerFeedback);
+      }
+      await recordDraft(root,product,{...trace,draft:original,error:null});
+      return plan;
+    }
     async function candidate(attempt:number) {
       orders.update(id,{state:"building",stage:"compile"});
       if (local && !portable && (brief.arguments || !brief.numeric_field)) throw Error("No compatible examiner or declared numeric field");
@@ -160,9 +200,8 @@ export async function buildWorkflow(order:OrderRecord, orders:OrderStore, root:s
         actions:Object.fromEntries([...catalog].filter(([,b])=>b.kind==="write").map(([name,b])=>[name,b.title])),
         interviews:replies.slice(),
       };
-      if (portable) original=await workflowChat("builder",attempt===1?context:{...context,prior:original},attempt);
-      else if (local && attempt===1) original=await ask("builder",evidence,attempt);
-      const plan=portable ? portablePlan(original,replies,catalog,brief.events,brief.revision,brief.arguments) : local
+      if (local && !portable && attempt===1) original=await ask("builder",evidence,attempt);
+      const plan=portable ? await buildPortable(attempt) : local
         ? extractPlan(attempt===1 ? original : await repair(original,evidence,ask),
             evidence,catalog,brief.events,brief.revision)
         : await practicePlan();
@@ -194,6 +233,7 @@ export async function buildWorkflow(order:OrderRecord, orders:OrderStore, root:s
       return {plan,release};
     }
     const {plan,release}=await candidate(1).catch(async err=>{
+      if(portable && err instanceof DraftRejected)return candidate(2);
       if (!(err instanceof GateRejected)) throw err;
       if(local) return candidate(2);
       const previous=[...replies];
@@ -217,6 +257,9 @@ export async function buildWorkflow(order:OrderRecord, orders:OrderStore, root:s
 
 export async function handleWorkflow(owner:OrderRecord,plan:Workflow,event:string,payload:unknown,
   store:IdempotencyStore) {
+  if(process.env.HARNESS_FACTORY_REHEARSAL==="1" && owner.stage==="contract_stub" &&
+      plan.routes.length===0 && plan.version.startsWith("contract-stub-"))
+    return {status:"handled" as const,summary:"Factory transport rehearsal only. No business effects."};
   let route=plan.routes.find(r=>r.event===event);
   const ref=route && plan.bindings?.[route.lookup]?.ref || "id";
   const primary=route?.args?.[route.lookup]?.[ref]?.slice(6)??ref;

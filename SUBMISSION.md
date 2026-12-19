@@ -1,5 +1,7 @@
 # Code submission checklist
 
+**Latest update**  The [structured workflow and Swan test report](audit/STRUCTURED.md) records the 93/100 Factory rehearsal, the two post-run fixes and remaining limitations. The Factory release was a transport stub. The graded Larkspur assignment remains unstarted by this harness session.
+
 The Friday submission guide gives Saturday 19 December at 20:00 UTC as the deadline. The submission page asks for the harness URL, the final commit and product repository links for Halden Trail and Friday’s client. Checks in this snapshot live alongside the code.
 
 - The local snapshot includes the five required Markdown documents, source, tests, container recipe and selected audit evidence.

@@ -1,3 +1,4 @@
+import { builderSchema, decodeBuilder } from "./structured.js";
 import { appendFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
@@ -101,7 +102,7 @@ export async function ollamaPair(run:Run,env:NodeJS.ProcessEnv=process.env,reque
       if(data.model!==model.name)throw Error("Unexpected local response model");
       tokensIn=data.prompt_eval_count;
       tokensOut=data.eval_count;
-      output=JSON.parse(data.message.content);
+      output=role==="builder" && format===builderSchema?decodeBuilder(data.message.content):JSON.parse(data.message.content);
       ok=true;
       return output;
     }finally{
@@ -116,6 +117,6 @@ export async function ollamaPair(run:Run,env:NodeJS.ProcessEnv=process.env,reque
     numeric:(role:ModelRole,evidence:Evidence,attempt:number)=>
       invoke(role,evidence,attempt,instructions[role],numericFormat(role,evidence)),
     workflow:(role:"builder"|"examiner",input:unknown,attempt:number)=>
-      invoke(role,input,attempt,prompts[role],"json")
+      invoke(role,input,attempt,prompts[role],role==="builder"?builderSchema:"json")
   };
 }
