@@ -1,0 +1,4 @@
+{
+  "assessment": "Costume returned and unstained: restock then notify_desk immediately. Costume returned and stained: request inspection and wait for inspection.decided. Inspection cleared: restock then notify_desk. Inspection not cleared: send_repair. Both inspection outcomes are final.",
+  "consistent": true
+}

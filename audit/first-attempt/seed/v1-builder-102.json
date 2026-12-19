@@ -1,0 +1,3 @@
+{
+  "question": "When a seed packet arrives and is damp, should we immediately isolate it (overriding seed count) or inspect it first? Also, for dry packets with fewer than 12 seeds, should we return them or inspect them first? Please verify against current authority and restate complete rules for both scenarios."
+}

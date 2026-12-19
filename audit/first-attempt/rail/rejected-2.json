@@ -1,0 +1,54 @@
+{
+  "version": "v1",
+  "routes": [
+    {
+      "event": "parcel.scanned",
+      "lookup": "weigh_parcel",
+      "rules": [
+        {
+          "priority": 1,
+          "action": "route_cart",
+          "deferred": false,
+          "condition": {
+            "field": "kilograms",
+            "op": ">",
+            "value": 18
+          }
+        },
+        {
+          "priority": 2,
+          "action": "route_belt",
+          "deferred": false,
+          "next": [
+            "send_tracking"
+          ]
+        }
+      ]
+    }
+  ],
+  "bindings": {
+    "weigh_parcel": {
+      "kind": "read",
+      "ref": "id",
+      "title": "weigh_parcel"
+    },
+    "route_cart": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "route_cart"
+    },
+    "route_belt": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "route_belt"
+    },
+    "send_tracking": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "send_tracking"
+    }
+  }
+}

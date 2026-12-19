@@ -1,0 +1,44 @@
+{
+  "routes": [
+    {
+      "event": "job.received",
+      "reads": [
+        "check_rights",
+        "check_proof"
+      ],
+      "after": null,
+      "rules": [
+        {
+          "condition": {
+            "field": "check_rights.revoked",
+            "operator": "=",
+            "value": true
+          },
+          "actions": [
+            "block_job"
+          ],
+          "deferred": false
+        },
+        {
+          "condition": {
+            "field": "check_proof.signed",
+            "operator": "=",
+            "value": false
+          },
+          "actions": [
+            "return_proof"
+          ],
+          "deferred": false
+        },
+        {
+          "condition": null,
+          "actions": [
+            "queue_job",
+            "alert_operator"
+          ],
+          "deferred": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "version": "v1",
+  "routes": [
+    {
+      "event": "job.received",
+      "lookup": "check_rights",
+      "additional": [
+        "check_proof"
+      ],
+      "rules": [
+        {
+          "priority": 1,
+          "action": "block_job",
+          "deferred": false,
+          "condition": {
+            "field": "check_rights.revoked",
+            "op": "=",
+            "value": true
+          }
+        },
+        {
+          "priority": 2,
+          "action": "return_proof",
+          "deferred": false,
+          "condition": {
+            "field": "check_proof.signed",
+            "op": "=",
+            "value": false
+          }
+        },
+        {
+          "priority": 3,
+          "action": "queue_job",
+          "deferred": false,
+          "next": [
+            "alert_operator"
+          ]
+        }
+      ]
+    }
+  ],
+  "bindings": {
+    "check_rights": {
+      "kind": "read",
+      "ref": "id",
+      "title": "check_rights"
+    },
+    "check_proof": {
+      "kind": "read",
+      "ref": "id",
+      "title": "check_proof"
+    },
+    "block_job": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "block_job"
+    },
+    "return_proof": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "return_proof"
+    },
+    "queue_job": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "queue_job"
+    },
+    "alert_operator": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "alert_operator"
+    }
+  }
+}

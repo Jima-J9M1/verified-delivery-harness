@@ -1,0 +1,20 @@
+{
+  "key": "seed",
+  "complete": false,
+  "failedAt": "release v1",
+  "checks": [],
+  "builds": [
+    {
+      "version": "v1",
+      "state": "failed",
+      "note": "Condition lacks interview evidence"
+    }
+  ],
+  "questions": 4,
+  "history": [],
+  "expected": [],
+  "releases": [],
+  "forbidden": 0,
+  "failures": 0,
+  "replays": 0
+}

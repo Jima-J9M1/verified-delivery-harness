@@ -1,0 +1,68 @@
+{
+  "routes": [
+    {
+      "event": "costume.returned",
+      "reads": [
+        "get_return"
+      ],
+      "after": null,
+      "rules": [
+        {
+          "condition": {
+            "field": "stained",
+            "operator": "=",
+            "value": true
+          },
+          "actions": [
+            "request_inspection"
+          ],
+          "deferred": true
+        },
+        {
+          "condition": {
+            "field": "stained",
+            "operator": "=",
+            "value": false
+          },
+          "actions": [
+            "restock",
+            "notify_desk"
+          ],
+          "deferred": false
+        }
+      ]
+    },
+    {
+      "event": "inspection.decided",
+      "reads": [
+        "get_inspection"
+      ],
+      "after": "costume.returned",
+      "rules": [
+        {
+          "condition": {
+            "field": "cleared",
+            "operator": "=",
+            "value": true
+          },
+          "actions": [
+            "restock",
+            "notify_desk"
+          ],
+          "deferred": false
+        },
+        {
+          "condition": {
+            "field": "cleared",
+            "operator": "=",
+            "value": false
+          },
+          "actions": [
+            "send_repair"
+          ],
+          "deferred": false
+        }
+      ]
+    }
+  ]
+}

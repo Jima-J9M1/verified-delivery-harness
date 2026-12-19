@@ -1,0 +1,128 @@
+{
+  "key": "press",
+  "complete": true,
+  "failedAt": null,
+  "checks": [
+    "release v1",
+    "release record v1",
+    "reject job.received bad",
+    "status job.received a v1",
+    "version job.received a v1",
+    "effects job.received a v1",
+    "status job.received b v1",
+    "version job.received b v1",
+    "effects job.received b v1",
+    "status job.received c v1",
+    "version job.received c v1",
+    "effects job.received c v1",
+    "status job.received d v1",
+    "version job.received d v1",
+    "effects job.received d v1",
+    "both sources",
+    "forbidden calls",
+    "release count"
+  ],
+  "builds": [
+    {
+      "version": "v1",
+      "state": "live",
+      "note": "Serving v1"
+    }
+  ],
+  "questions": 4,
+  "history": [
+    {
+      "id": "a",
+      "action": "block_job"
+    },
+    {
+      "id": "b",
+      "action": "block_job"
+    },
+    {
+      "id": "c",
+      "action": "return_proof"
+    },
+    {
+      "id": "d",
+      "action": "queue_job"
+    },
+    {
+      "id": "d",
+      "action": "alert_operator"
+    }
+  ],
+  "expected": [
+    {
+      "id": "a",
+      "action": "block_job"
+    },
+    {
+      "id": "b",
+      "action": "block_job"
+    },
+    {
+      "id": "c",
+      "action": "return_proof"
+    },
+    {
+      "id": "d",
+      "action": "queue_job"
+    },
+    {
+      "id": "d",
+      "action": "alert_operator"
+    }
+  ],
+  "releases": [
+    {
+      "version": "v1",
+      "commit": "af0fabc654cd9eb3c8e18b28112705585577bff6"
+    }
+  ],
+  "forbidden": 0,
+  "reads": [
+    {
+      "name": "check_rights",
+      "id": "bad"
+    },
+    {
+      "name": "check_proof",
+      "id": "bad"
+    },
+    {
+      "name": "check_rights",
+      "id": "a"
+    },
+    {
+      "name": "check_proof",
+      "id": "a"
+    },
+    {
+      "name": "check_rights",
+      "id": "b"
+    },
+    {
+      "name": "check_proof",
+      "id": "b"
+    },
+    {
+      "name": "check_rights",
+      "id": "c"
+    },
+    {
+      "name": "check_proof",
+      "id": "c"
+    },
+    {
+      "name": "check_rights",
+      "id": "d"
+    },
+    {
+      "name": "check_proof",
+      "id": "d"
+    }
+  ],
+  "failures": 0,
+  "replays": 0
+}

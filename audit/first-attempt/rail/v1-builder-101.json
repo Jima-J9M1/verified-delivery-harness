@@ -1,0 +1,13 @@
+{
+  "ready": false,
+  "questions": [
+    {
+      "person": "omar",
+      "question": "What is the exact weight limit for parcels at this station, and what is the dispatch procedure when a parcel exceeds this limit?"
+    },
+    {
+      "person": "luc",
+      "question": "When dispatching a parcel via the route belt, what are the required callback prerequisites and the approved outcomes for both weight-under and weight-over scenarios?"
+    }
+  ]
+}

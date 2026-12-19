@@ -1,0 +1,65 @@
+{
+  "cases": [
+    {
+      "event": "job.received",
+      "lookup": "check_rights",
+      "additional": [
+        "check_proof"
+      ],
+      "facts": {
+        "check_rights.revoked": true,
+        "check_proof.signed": false
+      },
+      "actions": [
+        "block_job"
+      ],
+      "deferred": false
+    },
+    {
+      "event": "job.received",
+      "lookup": "check_rights",
+      "additional": [
+        "check_proof"
+      ],
+      "facts": {
+        "check_rights.revoked": true,
+        "check_proof.signed": true
+      },
+      "actions": [
+        "block_job"
+      ],
+      "deferred": false
+    },
+    {
+      "event": "job.received",
+      "lookup": "check_rights",
+      "additional": [
+        "check_proof"
+      ],
+      "facts": {
+        "check_rights.revoked": false,
+        "check_proof.signed": false
+      },
+      "actions": [
+        "return_proof"
+      ],
+      "deferred": false
+    },
+    {
+      "event": "job.received",
+      "lookup": "check_rights",
+      "additional": [
+        "check_proof"
+      ],
+      "facts": {
+        "check_rights.revoked": false,
+        "check_proof.signed": true
+      },
+      "actions": [
+        "queue_job",
+        "alert_operator"
+      ],
+      "deferred": false
+    }
+  ]
+}

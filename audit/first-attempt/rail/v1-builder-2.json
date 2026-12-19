@@ -1,0 +1,41 @@
+{
+  "routes": [
+    {
+      "event": "parcel.scanned",
+      "reads": [
+        "weigh_parcel"
+      ],
+      "after": null,
+      "rules": [
+        {
+          "condition": {
+            "field": "kilograms",
+            "operator": ">",
+            "value": 18
+          },
+          "actions": [
+            "route_cart"
+          ],
+          "deferred": false
+        },
+        {
+          "condition": {
+            "field": "kilograms",
+            "operator": "<=",
+            "value": 18
+          },
+          "actions": [
+            "route_belt",
+            "send_tracking"
+          ],
+          "deferred": false
+        },
+        {
+          "condition": null,
+          "actions": [],
+          "deferred": false
+        }
+      ]
+    }
+  ]
+}

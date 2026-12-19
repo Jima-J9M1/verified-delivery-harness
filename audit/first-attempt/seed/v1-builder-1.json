@@ -1,0 +1,68 @@
+{
+  "routes": [
+    {
+      "event": "packet.arrived",
+      "reads": [
+        "inspect_packet"
+      ],
+      "after": null,
+      "rules": [
+        {
+          "condition": {
+            "field": "damp",
+            "operator": "=",
+            "value": true
+          },
+          "actions": [
+            "isolate_packet"
+          ],
+          "deferred": false
+        },
+        {
+          "condition": {
+            "field": "seed_count",
+            "operator": "<",
+            "value": 12
+          },
+          "actions": [
+            "return_packet"
+          ],
+          "deferred": false
+        },
+        {
+          "condition": {
+            "field": "seed_count",
+            "operator": ">=",
+            "value": 12
+          },
+          "actions": [
+            "shelve_packet",
+            "print_label"
+          ],
+          "deferred": false
+        },
+        {
+          "condition": null,
+          "actions": [],
+          "deferred": false
+        }
+      ]
+    },
+    {
+      "event": "donor.collected",
+      "reads": [
+        "find_donor"
+      ],
+      "after": null,
+      "rules": [
+        {
+          "condition": null,
+          "actions": [
+            "log_pickup"
+          ],
+          "deferred": false
+        }
+      ]
+    }
+  ]
+}

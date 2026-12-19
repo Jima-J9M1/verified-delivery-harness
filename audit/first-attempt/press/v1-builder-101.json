@@ -1,0 +1,13 @@
+{
+  "ready": false,
+  "questions": [
+    {
+      "person": "ivy",
+      "question": "What is the exact lookup ID and field used to determine if a job can proceed to press, and are there any exceptions or pending states that block the check_rights operation?"
+    },
+    {
+      "person": "teo",
+      "question": "What are the ordered writes and callback prerequisites required before queue_job can be executed, and does block_job have any conditional exceptions based on proof status?"
+    }
+  ]
+}

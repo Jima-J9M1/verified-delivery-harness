@@ -1,0 +1,3 @@
+{
+  "question": "For job.received, does the team follow check_rights.revoked true -> block_job (preceding proof), or does the team follow check_proof.signed false -> return_proof after rights clearance? Please verify against current authority and restate complete rules."
+}

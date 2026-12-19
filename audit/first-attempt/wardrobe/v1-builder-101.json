@@ -1,0 +1,13 @@
+{
+  "ready": false,
+  "questions": [
+    {
+      "person": "ren",
+      "question": "When a costume is returned, what exact fields and conditions must be checked before it can be restocked onto the rack? Are there specific damage checks, pending repair states, or approval requirements?"
+    },
+    {
+      "person": "nia",
+      "question": "After an inspection decision is made, what specific fields, exceptions, or pending states determine whether a costume goes back on the rack versus being sent for repair or rejection? What is the exact ordered write sequence for restocking?"
+    }
+  ]
+}

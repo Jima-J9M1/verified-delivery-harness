@@ -1,0 +1,90 @@
+{
+  "version": "v1",
+  "routes": [
+    {
+      "event": "costume.returned",
+      "lookup": "get_return",
+      "rules": [
+        {
+          "priority": 1,
+          "action": "request_inspection",
+          "deferred": true,
+          "condition": {
+            "field": "stained",
+            "op": "=",
+            "value": true
+          }
+        },
+        {
+          "priority": 2,
+          "action": "restock",
+          "deferred": false,
+          "next": [
+            "notify_desk"
+          ]
+        }
+      ]
+    },
+    {
+      "event": "inspection.decided",
+      "lookup": "get_inspection",
+      "after": "costume.returned",
+      "rules": [
+        {
+          "priority": 1,
+          "action": "restock",
+          "deferred": false,
+          "next": [
+            "notify_desk"
+          ],
+          "condition": {
+            "field": "cleared",
+            "op": "=",
+            "value": true
+          }
+        },
+        {
+          "priority": 2,
+          "action": "send_repair",
+          "deferred": false
+        }
+      ]
+    }
+  ],
+  "bindings": {
+    "get_return": {
+      "kind": "read",
+      "ref": "id",
+      "title": "get_return"
+    },
+    "request_inspection": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "request_inspection"
+    },
+    "restock": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "restock"
+    },
+    "notify_desk": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "notify_desk"
+    },
+    "get_inspection": {
+      "kind": "read",
+      "ref": "id",
+      "title": "get_inspection"
+    },
+    "send_repair": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "send_repair"
+    }
+  }
+}

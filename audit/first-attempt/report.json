@@ -1,0 +1,48 @@
+{
+  "fingerprintBefore": "6812266e3c714cfab3e09f13964badd3eb6386635a041fe8b1db1c081e8ebbf4",
+  "worlds": [
+    "seed",
+    "press",
+    "wardrobe",
+    "rail"
+  ],
+  "runs": [
+    {
+      "key": "seed",
+      "root": "audit/worlds-BQQ5D6",
+      "pass": false,
+      "unchanged": true,
+      "exit": 1,
+      "checks": 0,
+      "failedAt": "release v1"
+    },
+    {
+      "key": "press",
+      "root": "audit/worlds-ClOosn",
+      "pass": true,
+      "unchanged": true,
+      "exit": 0,
+      "checks": 18,
+      "failedAt": null
+    },
+    {
+      "key": "wardrobe",
+      "root": "audit/worlds-rHUkeD",
+      "pass": true,
+      "unchanged": true,
+      "exit": 0,
+      "checks": 22,
+      "failedAt": null
+    },
+    {
+      "key": "rail",
+      "root": "audit/worlds-xhXXhO",
+      "pass": false,
+      "unchanged": true,
+      "exit": 1,
+      "checks": 0,
+      "failedAt": "release v1"
+    }
+  ],
+  "passed": 2
+}

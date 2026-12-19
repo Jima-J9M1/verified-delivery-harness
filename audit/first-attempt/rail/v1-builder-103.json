@@ -1,0 +1,4 @@
+{
+  "assessment": "If weight > 18kg: route_cart and finish. If weight <= 18kg: route_belt then send_tracking. Heavy parcels do not receive tracking. All actions are final.",
+  "consistent": true
+}

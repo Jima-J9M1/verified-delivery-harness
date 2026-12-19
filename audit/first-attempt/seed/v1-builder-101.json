@@ -1,0 +1,13 @@
+{
+  "ready": false,
+  "questions": [
+    {
+      "person": "bea",
+      "question": "What exact quality rules and inspection criteria must be applied to each seed packet upon arrival, including pass/fail thresholds, rejection reasons, and isolation procedures?"
+    },
+    {
+      "person": "sol",
+      "question": "What is the complete donor pickup workflow, including required fields, pending states, approval outcomes, and any callback prerequisites before a packet can be released?"
+    }
+  ]
+}

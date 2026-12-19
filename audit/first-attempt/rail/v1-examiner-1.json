@@ -1,0 +1,38 @@
+{
+  "cases": [
+    {
+      "event": "parcel.scanned",
+      "lookup": "weigh_parcel",
+      "facts": {
+        "weigh_parcel.kilograms": 17
+      },
+      "actions": [
+        "route_belt",
+        "send_tracking"
+      ],
+      "deferred": false
+    },
+    {
+      "event": "parcel.scanned",
+      "lookup": "weigh_parcel",
+      "facts": {
+        "weigh_parcel.kilograms": 18
+      },
+      "actions": [
+        "route_cart"
+      ],
+      "deferred": false
+    },
+    {
+      "event": "parcel.scanned",
+      "lookup": "weigh_parcel",
+      "facts": {
+        "weigh_parcel.kilograms": 19
+      },
+      "actions": [
+        "route_cart"
+      ],
+      "deferred": false
+    }
+  ]
+}

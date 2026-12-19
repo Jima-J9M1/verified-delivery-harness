@@ -1,0 +1,4 @@
+{
+  "assessment": "Job received: Check rights. If revoked, block job (final). If not revoked, check proof. If proof unsigned, return proof. If proof signed, queue job and alert operator. All paths finish job intake.",
+  "consistent": true
+}

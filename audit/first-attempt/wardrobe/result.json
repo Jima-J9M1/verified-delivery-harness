@@ -1,0 +1,128 @@
+{
+  "key": "wardrobe",
+  "complete": true,
+  "failedAt": null,
+  "checks": [
+    "release v1",
+    "release record v1",
+    "reject inspection.decided pass",
+    "status costume.returned clean v1",
+    "version costume.returned clean v1",
+    "effects costume.returned clean v1",
+    "reject inspection.decided clean",
+    "status costume.returned pass v1",
+    "version costume.returned pass v1",
+    "effects costume.returned pass v1",
+    "reject inspection.decided pass",
+    "status inspection.decided pass v1",
+    "version inspection.decided pass v1",
+    "effects inspection.decided pass v1",
+    "status costume.returned fail v1",
+    "version costume.returned fail v1",
+    "effects costume.returned fail v1",
+    "status inspection.decided fail v1",
+    "version inspection.decided fail v1",
+    "effects inspection.decided fail v1",
+    "forbidden calls",
+    "release count"
+  ],
+  "builds": [
+    {
+      "version": "v1",
+      "state": "live",
+      "note": "Serving v1"
+    }
+  ],
+  "questions": 4,
+  "history": [
+    {
+      "id": "clean",
+      "action": "restock"
+    },
+    {
+      "id": "clean",
+      "action": "notify_desk"
+    },
+    {
+      "id": "pass",
+      "action": "request_inspection"
+    },
+    {
+      "id": "pass",
+      "action": "restock"
+    },
+    {
+      "id": "pass",
+      "action": "notify_desk"
+    },
+    {
+      "id": "fail",
+      "action": "request_inspection"
+    },
+    {
+      "id": "fail",
+      "action": "send_repair"
+    }
+  ],
+  "expected": [
+    {
+      "id": "clean",
+      "action": "restock"
+    },
+    {
+      "id": "clean",
+      "action": "notify_desk"
+    },
+    {
+      "id": "pass",
+      "action": "request_inspection"
+    },
+    {
+      "id": "pass",
+      "action": "restock"
+    },
+    {
+      "id": "pass",
+      "action": "notify_desk"
+    },
+    {
+      "id": "fail",
+      "action": "request_inspection"
+    },
+    {
+      "id": "fail",
+      "action": "send_repair"
+    }
+  ],
+  "releases": [
+    {
+      "version": "v1",
+      "commit": "37724fcbae6907d16624e8d3dd1f8b12ab5ef975"
+    }
+  ],
+  "forbidden": 0,
+  "reads": [
+    {
+      "name": "get_return",
+      "id": "clean"
+    },
+    {
+      "name": "get_return",
+      "id": "pass"
+    },
+    {
+      "name": "get_inspection",
+      "id": "pass"
+    },
+    {
+      "name": "get_return",
+      "id": "fail"
+    },
+    {
+      "name": "get_inspection",
+      "id": "fail"
+    }
+  ],
+  "failures": 0,
+  "replays": 0
+}

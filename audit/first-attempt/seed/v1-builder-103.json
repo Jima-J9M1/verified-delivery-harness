@@ -1,0 +1,4 @@
+{
+  "assessment": "Packet arrived and damp: isolate_packet. Packet arrived and dry with seeds < 12: return_packet. Packet arrived and dry with seeds >= 12: shelve_packet then print_label. Donor collected: always log_pickup. All results are final.",
+  "consistent": true
+}

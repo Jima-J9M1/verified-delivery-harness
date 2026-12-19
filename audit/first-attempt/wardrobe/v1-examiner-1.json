@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "event": "costume.returned",
+      "lookup": "get_return",
+      "facts": {
+        "stained": false
+      },
+      "actions": [
+        "restock",
+        "notify_desk"
+      ],
+      "deferred": false
+    },
+    {
+      "event": "costume.returned",
+      "lookup": "get_return",
+      "facts": {
+        "stained": true
+      },
+      "actions": [
+        "request_inspection"
+      ],
+      "deferred": true
+    },
+    {
+      "event": "inspection.decided",
+      "after": "costume.returned",
+      "lookup": "get_inspection",
+      "facts": {
+        "cleared": true
+      },
+      "actions": [
+        "restock",
+        "notify_desk"
+      ],
+      "deferred": false
+    },
+    {
+      "event": "inspection.decided",
+      "after": "costume.returned",
+      "lookup": "get_inspection",
+      "facts": {
+        "cleared": false
+      },
+      "actions": [
+        "send_repair"
+      ],
+      "deferred": false
+    }
+  ]
+}
