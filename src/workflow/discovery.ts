@@ -56,6 +56,17 @@ export const interviewPrompt = [
   "Never invent answers. Ask at most one question per person in a round."
 ].join(" ");
 
+export const reviewPrompt = [
+  'Assess the current staff replies. If consistent and sufficient, return exactly {"ready":true,"questions":[]}.',
+  'Require only event coverage, read operations, decision conditions and ordered actions including waits.',
+  'An operation name is its exact ID. "flag is true" specifies a Boolean field. Otherwise is the fallback.',
+  'Do not request implementation details, IDs of records, extra fields, error handling or reconfirmation of explicit rules.',
+  'Only for a concrete gap, uncertainty or contradiction, return {"ready":false,"questions":[{"person":"staff ID","question":"targeted follow-up"}]}.',
+  'Ask each side of a conflict about the disputed action. Request a complete replacement statement from each.',
+  'Do not ask any staff member more than one question per round.'
+].join(" ");
+
+const uncertain=/\b(unsure|uncertain|not sure|cannot confirm|don't know|outdated|might be|i think)\b/i;
 const roundSchema=z.object({
   ready:z.boolean(),
   questions:z.array(z.object({person:z.string(),question:z.string().trim().min(5).max(1400)}).strict()).max(60)
@@ -71,7 +82,7 @@ export async function adaptiveInterviews(people:{id:string;role:string}[],
     const {ready,questions}=roundSchema.parse(await generate(current,round));
     if(ready){
       if(questions.length || answers.size!==people.length ||
-        current.some(({reply})=>!reply.trim() || /\b(unsure|uncertain|not sure|cannot confirm|don't know|outdated|might be|i think)\b/i.test(reply)))
+        current.some(({reply})=>!reply.trim() || uncertain.test(reply)))
         throw Error("Unconfirmed staff policy");
       return people.map(p=>answers.get(p.id)!);
     }
@@ -83,7 +94,9 @@ export async function adaptiveInterviews(people:{id:string;role:string}[],
       const key=JSON.stringify([person,question.toLowerCase()]);
       if(index<0 || seen.has(key))throw Error("Invalid or repeated interview question");
       seen.add(key);
-      answers.set(person,await ask(index,question,answers.has(person)));
+      const reply=await ask(index,question,answers.has(person));
+      if(answers.get(person)===reply && uncertain.test(reply))throw Error("Unconfirmed staff policy");
+      answers.set(person,reply);
     }
   }
   throw Error("Unresolved interview");
