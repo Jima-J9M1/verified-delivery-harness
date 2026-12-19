@@ -31,8 +31,27 @@ export function portablePlan(output:unknown,replies:string[],catalog:Catalog,eve
   return plan;
 }
 
-export function validateExam(output:unknown){
-  return checks.parse(output);
+export function validateExam(output:unknown,catalog?:Catalog){
+  if(!catalog)return checks.parse(output);
+  // Check tool contracts without revealing the builder's plan to the examiner.
+  return checks.superRefine(({cases},ctx)=>{
+    const sources=new Map<string,string>();
+    cases.forEach((row,i)=>{
+      const issue=(message:string)=>ctx.addIssue({code:"custom",path:["cases",i],message});
+      const reads=[row.lookup,...row.additional??[]];
+      const key=JSON.stringify([reads,row.after]);
+      if(row.after===row.event)issue("An event cannot follow itself. Combine sequential reads in lookup and additional.");
+      if(sources.has(row.event) && sources.get(row.event)!==key)issue("Use the same ordered reads and callback dependency for every case of an event.");
+      sources.set(row.event,key);
+      if(reads.some(name=>catalog.get(name)?.kind!=="read"))issue("Only read operations belong in lookup and additional.");
+      if(row.actions.some(name=>catalog.get(name)?.kind!=="write"))issue("Actions must be writes. Move secondary reads to additional.");
+      for(const field of Object.keys(row.facts)){
+        const parts=field.split(".");
+        if(reads.length>1 ? parts.length!==2 || !reads.includes(parts[0]) : parts.length!==1)
+          issue("Use source.field for multiple reads and bare fields for a single read.");
+      }
+    });
+  }).parse(output);
 }
 
 // Ask for missing interactions using only the examiner's own observations.
@@ -198,7 +217,8 @@ async function chatOnce(role:Role,input:unknown,root:string,runId:string,product
     'If an event is a callback, EVERY such case must ALSO include "after" with the originating event ID, as a sibling of "lookup". Example: {"event":"review.done","after":"form.new","lookup":"read_result","facts":{"accepted":false},"actions":["stop"],"deferred":false}.',
     "Facts must be JSON booleans or integers ONLY. Exclude customer text, comments, notes, IDs and strings. Include every decision field relevant to the current event, even for precedence cases. For callbacks include only fields from the callback lookup.",
     "For each combination of boolean values, cross it with all three integer boundary values (threshold minus one, threshold, threshold plus one). This includes overlapping conditions. Apply strict versus inclusive cutoffs literally.",
-    "For multiple reads include additional as an ordered list and prefix fields with tool names. Use bare fields for one read. Never include after on independent events. Cover every event."
+    "Use the SAME lookup and additional for all cases of one event. Reads are never actions. Never split sequential reads into separate cases. An event cannot be after itself. Use bare fields for one read.",
+    'For example, if one event reads load_a then load_b, EVERY case for it looks like {"event":"entry.new","lookup":"load_a","additional":["load_b"],"facts":{"load_a.flag":false,"load_b.count":3},"actions":["save"],"deferred":false}. Replace placeholder names. Use qualified source.field keys for ALL facts in multi-read cases. Cover every event.'
   ].join(" ") : prompts[role];
   if(nvidia && role==="examiner" && input && typeof input==="object" && "additionalInputs" in input){
     guide=" Supplemental examination. Return ONLY cases for the supplied additionalInputs, one per input. Copy event and facts exactly. Determine lookup, after where applicable, ordered actions and deferred from the interviews. Do not omit any supplied fact.";

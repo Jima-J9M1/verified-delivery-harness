@@ -254,19 +254,19 @@ export async function buildWorkflow(order:OrderRecord, orders:OrderStore, root:s
           if (portable) {
             if(!expectations){
               const exam=await workflowChat("examiner",context,attempt);
-              try{expectations=validateExam(exam);}
+              try{expectations=validateExam(exam,catalog);}
               catch(error){
                 if(provider!=="nvidia-free" || !(error instanceof z.ZodError))throw error;
                 // Only schema diagnostics cross the boundary. The independent
                 // examiner never receives planned decisions or expected results.
                 expectations=validateExam(await workflowChat("examiner",{
                   ...context,validationErrors:compilerMessage(error)
-                },attempt+1));
+                },attempt+1),catalog);
               }
               if(provider==="nvidia-free" || process.env.HARNESS_EXPAND_EXAM==="1"){
                 const additionalInputs=missingExamInputs(expectations);
                 if(additionalInputs.length){
-                  const extra=validateExam(await workflowChat("examiner",{...context,additionalInputs},attempt+2));
+                  const extra=validateExam(await workflowChat("examiner",{...context,additionalInputs},attempt+2),catalog);
                   const matching=extra.cases.filter(c=>additionalInputs.some(x=>x.event===c.event &&
                     Object.keys(x.facts).length===Object.keys(c.facts).length &&
                     Object.entries(x.facts).every(([k,v])=>c.facts[k]===v)));

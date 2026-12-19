@@ -631,3 +631,13 @@ test("complementary numeric endings retain the exact boundary and reject bad fac
   for(const input of [draft("<",">"),draft("<=",">="),draft("<",">=","other"),draft("<",">=","time",1)])
     assert.throws(()=>compileDraft(input),/null/);
 });
+
+import {validateExam} from "./portable.js";
+test("examiner cases must describe a single read sequence per event and only write actions",()=>{
+  const tools:import("./interviews.js").Catalog=new Map();
+  for(const name of ["a","b","save"])tools.set(name,{kind:name==="save"?"write":"read",ref:"id",title:name});
+  const valid={event:"entry",lookup:"a",additional:["b"],facts:{"a.flag":true,"b.count":3},actions:["save"],deferred:false};
+  assert.doesNotThrow(()=>validateExam({cases:[valid]},tools));
+  for(const change of [{actions:["b"]},{after:"entry"},{facts:{flag:true}},{lookup:"save"},{lookup:"b",additional:["a"]}])
+    assert.throws(()=>validateExam({cases:[valid,{...valid,...change}]},tools));
+});
