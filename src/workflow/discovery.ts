@@ -52,15 +52,28 @@ export const interviewPrompt = [
   "Put the whole question in the question field. No other keys. Keep it short."
 ].join(" ");
 
-export const reviewPrompt = [
-  'Assess the current staff replies. If consistent and sufficient, return exactly {"ready":true,"questions":[]}.',
-  'Require only event coverage, read operations, decision conditions and ordered actions including waits.',
-  'An operation name is its exact ID. "flag is true" specifies a Boolean field. Otherwise is the fallback.',
-  'Do not request implementation details, IDs of records, extra fields, error handling or reconfirmation of explicit rules.',
-  'Only for a concrete gap, uncertainty or contradiction, return {"ready":false,"questions":[{"person":"staff ID","question":"targeted follow-up"}]}.',
-  'Ask each side of a conflict about the disputed action. Request a complete replacement statement from each.',
-  'Do not ask any staff member more than one question per round.'
+export const conflictPrompt = [
+  'Compare staff answers for contradictory instructions, uncertain advice and disputed terminology.',
+  'Write ONE short question for the whole team naming the exact disagreement and both possible outcomes.',
+  'Ask them to verify against current authority and restate their complete rules. If consistent ask them to confirm the action sequence.',
+  'Return only JSON {"question":"your question"}.'
 ].join(" ");
+
+export const reviewPrompt = [
+  'Judge only the latest verified replies. Do they agree on the actions and conditions for each event?',
+  'Return only JSON {"consistent":true} when they agree, or {"consistent":false} for unanswered events, conflicting instructions or unresolved uncertainty.',
+  'Different stages can have different decision fields. Do not demand extra implementation details.'
+].join(" ");
+
+export function interviewRound(mode:"open"|"verify"|"review",ids:string[],output:unknown){
+  if(mode==="open")return roundSchema.parse(output);
+  if(mode==="verify"){
+    const {question}=z.strictObject({question:z.string().trim().min(5).max(1400)}).parse(output);
+    return {ready:false,questions:ids.map(person=>({person,question}))};
+  }
+  if(!z.strictObject({consistent:z.boolean()}).parse(output).consistent)throw Error("Unresolved staff conflict");
+  return {ready:true,questions:[]};
+}
 
 const uncertain=/\b(unsure|uncertain|not sure|cannot confirm|don't know|outdated|might be|i think)\b/i;
 export const roundSchema=z.object({
@@ -69,14 +82,16 @@ export const roundSchema=z.object({
 }).strict();
 
 export async function adaptiveInterviews(people:{id:string;role:string}[],
-  generate:(current:{person:string;reply:string}[],round:number)=>Promise<unknown>,
+  generate:(current:{person:string;reply:string}[],round:number,mode:"open"|"verify"|"review")=>Promise<unknown>,
   ask:(index:number,question:string,followup:boolean)=>Promise<string>){
   const answers=new Map<string,string>();
   const seen=new Set<string>();
+  const verified=new Set<string>();
   const maxRounds=Math.min(61,people.length+5);
   for(let round=1;round<=maxRounds;round++){
     const current=Array.from(answers,([person,reply])=>({person,reply}));
-    const {ready,questions}=roundSchema.parse(await generate(current,round));
+    const mode=answers.size<people.length?"open":verified.size<people.length?"verify":"review";
+    const {ready,questions}=roundSchema.parse(await generate(current,round,mode));
     if(ready){
       if(questions.length || answers.size!==people.length ||
         current.some(({reply})=>!reply.trim() || uncertain.test(reply)))
@@ -92,6 +107,7 @@ export async function adaptiveInterviews(people:{id:string;role:string}[],
       seen.add(key);
       const reply=await ask(index,question,answers.has(person));
       if(answers.get(person)===reply && uncertain.test(reply))throw Error("Unconfirmed staff policy");
+      if(answers.has(person))verified.add(person);
       answers.set(person,reply);
     }
   }

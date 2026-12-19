@@ -1,4 +1,4 @@
-import {adaptiveInterviews,roundSchema,openingQuestion,reconcileInterviews} from "./discovery.js";
+import {adaptiveInterviews,interviewRound,openingQuestion,reconcileInterviews} from "./discovery.js";
 import { compilerMessage, DraftRejected, MalformedDraft, recordDraft } from "./structured.js";
 import { ollamaPair } from "./ollama.js";
 import { verifyWorkflowCommit } from "./commitGate.js";
@@ -124,11 +124,11 @@ export async function buildWorkflow(order:OrderRecord, orders:OrderStore, root:s
       process.env.HARNESS_WORKFLOW_PROVIDER==="nvidia-free" && brief.personas.every(p=>!p.suggested_questions.length);
     if(adaptive){
       const staff=brief.personas.map(({id,role})=>({id,role}));
-      replies.push(...await adaptiveInterviews(staff,async(current,round)=>{
+      replies.push(...await adaptiveInterviews(staff,async(current,round,mode)=>{
         const query=(retry:boolean)=>chat("builder",{
-          interviewRound:round,unasked:staff.filter(p=>!current.some(a=>a.person===p.id)).map(p=>p.id),request:brief.request,staff,current,eventIds:Object.values(brief.events),
-          operations:[...catalog.keys()],...(retry?{formatReminder:"One short question per person. Return only the required JSON."}:{})
-        },root,order.run_id,product,brief.revision,(retry?200:100)+round).then(result=>roundSchema.parse(result));
+          interviewRound:round,mode,unasked:staff.filter(p=>!current.some(a=>a.person===p.id)).map(p=>p.id),request:brief.request,staff,current,eventIds:Object.values(brief.events),
+          operations:[...catalog.keys()],...(retry?{formatReminder:"Use only the exact requested JSON keys."}:{})
+        },root,order.run_id,product,brief.revision,(retry?200:100)+round).then(result=>interviewRound(mode,staff.map(p=>p.id),result));
         try{return await query(false);}
         catch(error){
           if(!(error instanceof MalformedDraft || error instanceof z.ZodError))throw error;
