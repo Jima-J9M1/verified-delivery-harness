@@ -579,3 +579,33 @@ test("sequential questions still require every role before acceptance",async()=>
   assert.deepEqual(await adaptiveInterviews(people,async (_,r)=>[question("a"),question("b"),done][r-1],ask),
     ["Wait for review","Approve or decline"]);
 });
+
+import {interviewRound} from "./discovery.js";
+test("a shared dispute reaches every source and unresolved evidence stops the build",async()=>{
+  const ids=["desk","manager"];
+  const people=ids.map(id=>({id,role:id}));
+  const rounds:string[]=[];
+  const run=(consistent:boolean,uncertain:boolean)=>adaptiveInterviews(people,async(_,__,mode)=>{
+    rounds.push(mode);
+    return interviewRound(mode,ids,mode==="open"?
+      {ready:false,questions:ids.map(person=>({person,question:"Which policy?"}))}:
+      mode==="verify"?{question:"Does clearance permit release?"}:{consistent});
+  },async(i,_,followup)=>uncertain && i===0?"Cannot confirm.":followup || i===1?"Wait for approval.":"Release immediately.");
+  assert.deepEqual(await run(true,false),["Wait for approval.","Wait for approval."]);
+  assert.deepEqual(rounds,["open","verify","review"]);
+  await assert.rejects(run(false,false),/Unresolved staff conflict/);
+  await assert.rejects(run(true,true),/Unconfirmed staff policy/);
+});
+
+test("an explicit opposite Boolean is a safe default only on the identical field",()=>{
+  const rule=(field:string,value:boolean)=>({condition:{field,operator:"=",value},actions:["allow"],deferred:false});
+  const draft=(field:string,value:boolean)=>({routes:[{event:"test",reads:["lookup"],after:null,rules:[rule("open",true),rule(field,value)]}]});
+  const input=draft("open",false);
+  const plan=build(...compileDraft(input));
+  assert.throws(()=>decide(plan,"test",{}),/Missing/);
+  assert.throws(()=>decide(plan,"test",{open:0}),/invalid/);
+  assert.equal(decide(plan,"test",{open:false}).priority,2);
+  assert.equal(input.routes[0].rules[1].condition.value,false);
+  assert.throws(()=>compileDraft(draft("other",false)),/null/);
+  assert.throws(()=>compileDraft(draft("open",true)),/null/);
+});

@@ -32,7 +32,19 @@ export function canonicalField(field:string,reads:string[]){
 // default. Only fold exact complements of the same, already type-checked fact.
 function canonicalDraft(input:unknown){
   const parsed=workflowDraft.safeParse(input);
-  if(parsed.success)return parsed.data;
+  if(parsed.success){
+    // The interpreter checks the field type before taking either branch.
+    // An explicit opposite Boolean is therefore equivalent to the fallback.
+    for(const {rules} of parsed.data.routes){
+      const a=rules.at(-2)?.condition;
+      const last=rules.at(-1)!;
+      const b=last.condition;
+      if(a && b && a.field===b.field && a.operator==="=" && b.operator==="=" &&
+         typeof a.value==="boolean" && typeof b.value==="boolean" && a.value!==b.value)
+        last.condition=null;
+    }
+    return parsed.data;
+  }
   const candidate=z.object({routes:z.array(z.object({rules:z.array(z.unknown()).max(99)}).passthrough()).max(50)}).strict().safeParse(input);
   if(!candidate.success)throw parsed.error;
   for(const route of candidate.data.routes){
