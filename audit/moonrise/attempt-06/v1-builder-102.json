@@ -1,0 +1,3 @@
+{
+  "question": "When session.requested and read_weather.cloudy is true, should cancel_session be used immediately overriding the time window, or should the 15-minute clock limit from read_clock.minutes_left determine whether to ask_duty and book_scope? Verify against current authority and restate complete rules."
+}

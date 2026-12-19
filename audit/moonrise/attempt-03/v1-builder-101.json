@@ -1,0 +1,17 @@
+{
+  "ready": false,
+  "questions": [
+    {
+      "person": "sky",
+      "question": "What weather conditions trigger a session cancellation, and which specific thresholds must be met before notifying the guest and guide?"
+    },
+    {
+      "person": "ops",
+      "question": "When a session is booked, which fields are updated and in what order must the writes occur to maintain consistency?"
+    },
+    {
+      "person": "chief",
+      "question": "What is the exact approval flow for duty decisions, and which pending states require notification before a final outcome is recorded?"
+    }
+  ]
+}

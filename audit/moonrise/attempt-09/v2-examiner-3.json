@@ -1,0 +1,65 @@
+{
+  "cases": [
+    {
+      "event": "session.requested",
+      "lookup": "read_weather",
+      "additional": [
+        "read_clock"
+      ],
+      "facts": {
+        "read_weather.cloudy": true,
+        "read_clock.minutes_left": 21
+      },
+      "actions": [
+        "cancel_session"
+      ],
+      "deferred": false
+    },
+    {
+      "event": "session.requested",
+      "lookup": "read_weather",
+      "additional": [
+        "read_clock"
+      ],
+      "facts": {
+        "read_weather.cloudy": true,
+        "read_clock.minutes_left": 24
+      },
+      "actions": [
+        "cancel_session"
+      ],
+      "deferred": false
+    },
+    {
+      "event": "session.requested",
+      "lookup": "read_weather",
+      "additional": [
+        "read_clock"
+      ],
+      "facts": {
+        "read_weather.cloudy": true,
+        "read_clock.minutes_left": 25
+      },
+      "actions": [
+        "cancel_session"
+      ],
+      "deferred": false
+    },
+    {
+      "event": "session.requested",
+      "lookup": "read_weather",
+      "additional": [
+        "read_clock"
+      ],
+      "facts": {
+        "read_weather.cloudy": false,
+        "read_clock.minutes_left": 50
+      },
+      "actions": [
+        "book_scope",
+        "notify_guest"
+      ],
+      "deferred": false
+    }
+  ]
+}

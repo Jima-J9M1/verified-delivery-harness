@@ -1,0 +1,152 @@
+{
+  "cases": [
+    {
+      "event": "session.requested",
+      "lookup": "read_weather",
+      "additional": [
+        "read_clock"
+      ],
+      "facts": {
+        "read_weather.cloudy": true,
+        "read_clock.minutes_left": 50
+      },
+      "actions": [
+        "cancel_session"
+      ],
+      "deferred": false
+    },
+    {
+      "event": "session.requested",
+      "lookup": "read_weather",
+      "additional": [
+        "read_clock"
+      ],
+      "facts": {
+        "read_weather.cloudy": true,
+        "read_clock.minutes_left": 22
+      },
+      "actions": [
+        "cancel_session"
+      ],
+      "deferred": false
+    },
+    {
+      "event": "session.requested",
+      "lookup": "read_weather",
+      "additional": [
+        "read_clock"
+      ],
+      "facts": {
+        "read_weather.cloudy": true,
+        "read_clock.minutes_left": 23
+      },
+      "actions": [
+        "cancel_session"
+      ],
+      "deferred": false
+    },
+    {
+      "event": "session.requested",
+      "lookup": "read_weather",
+      "additional": [
+        "read_clock"
+      ],
+      "facts": {
+        "read_weather.cloudy": false,
+        "read_clock.minutes_left": 22
+      },
+      "actions": [
+        "ask_duty"
+      ],
+      "deferred": true
+    },
+    {
+      "event": "session.requested",
+      "lookup": "read_weather",
+      "additional": [
+        "read_clock"
+      ],
+      "facts": {
+        "read_weather.cloudy": false,
+        "read_clock.minutes_left": 21
+      },
+      "actions": [
+        "ask_duty"
+      ],
+      "deferred": true
+    },
+    {
+      "event": "session.requested",
+      "lookup": "read_weather",
+      "additional": [
+        "read_clock"
+      ],
+      "facts": {
+        "read_weather.cloudy": false,
+        "read_clock.minutes_left": 23
+      },
+      "actions": [
+        "book_scope",
+        "notify_guest"
+      ],
+      "deferred": false
+    },
+    {
+      "event": "session.requested",
+      "lookup": "read_weather",
+      "additional": [
+        "read_clock"
+      ],
+      "facts": {
+        "read_weather.cloudy": false,
+        "read_clock.minutes_left": 24
+      },
+      "actions": [
+        "book_scope",
+        "notify_guest"
+      ],
+      "deferred": false
+    },
+    {
+      "event": "session.requested",
+      "lookup": "read_weather",
+      "additional": [
+        "read_clock"
+      ],
+      "facts": {
+        "read_weather.cloudy": false,
+        "read_clock.minutes_left": 25
+      },
+      "actions": [
+        "book_scope",
+        "notify_guest"
+      ],
+      "deferred": false
+    },
+    {
+      "event": "duty.decided",
+      "after": "session.requested",
+      "lookup": "read_duty",
+      "facts": {
+        "read_duty.approved": true
+      },
+      "actions": [
+        "book_scope",
+        "notify_guide"
+      ],
+      "deferred": false
+    },
+    {
+      "event": "duty.decided",
+      "after": "session.requested",
+      "lookup": "read_duty",
+      "facts": {
+        "read_duty.approved": false
+      },
+      "actions": [
+        "decline_session"
+      ],
+      "deferred": false
+    }
+  ]
+}

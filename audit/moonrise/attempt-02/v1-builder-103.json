@@ -1,0 +1,6 @@
+{
+  "consistent": true,
+  "decisions": {
+    "session.requested": "read_weather then read_clock. If read_weather.cloudy then cancel_session. Else if read_clock.minutes_left < 14 then ask_duty else book_scope then notify_guest. duty.decided: read read_duty. If approved then book_scope then notify_guest else decline_session."
+  }
+}

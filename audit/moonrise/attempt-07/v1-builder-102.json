@@ -1,0 +1,3 @@
+{
+  "question": "When session.requested triggers, if read_weather.cloudy is true, should cancel_session be used immediately overriding the time window, or should the clock check (read_clock.minutes_left < 11) and ask_duty/booking sequence take precedence?"
+}

@@ -1,0 +1,2 @@
+blind-v1 failed Unresolved staff conflict
+AssertionError [ERR_ASSERTION]: activated v1

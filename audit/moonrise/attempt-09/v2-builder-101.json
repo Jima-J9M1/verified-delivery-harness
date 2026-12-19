@@ -1,0 +1,17 @@
+{
+  "ready": false,
+  "questions": [
+    {
+      "person": "sky",
+      "question": "What is the current time window for session requests and what are the exact conditions for notifying guests after duty approval?"
+    },
+    {
+      "person": "ops",
+      "question": "How does the new time window affect the ask_duty and book_scope operations, and are there any pending states or exceptions I need to account for?"
+    },
+    {
+      "person": "chief",
+      "question": "What are the specific approval outcomes and callback prerequisites for the duty.decided event under the new notification policy?"
+    }
+  ]
+}

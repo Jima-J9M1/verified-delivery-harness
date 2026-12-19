@@ -1,0 +1,3 @@
+{
+  "question": "When read_weather.cloudy is true, should cancel_session be used immediately regardless of read_clock.minutes_left, or should the 11-minute limit from read_clock.minutes_left < 11 determine whether to ask_duty and wait for duty.decided before booking?"
+}

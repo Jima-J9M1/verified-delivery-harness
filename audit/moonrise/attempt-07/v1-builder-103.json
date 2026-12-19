@@ -1,0 +1,4 @@
+{
+  "assessment": "Weather check first. Cloudy: cancel. Not cloudy: check minutes_left. Minutes < 11: ask_duty and wait. Minutes >= 11: book_scope then notify_guest. If duty.decided is approved after deferral: book_scope then notify_guest. Otherwise: decline_session.",
+  "consistent": true
+}

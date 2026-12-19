@@ -1,0 +1,17 @@
+{
+  "ready": false,
+  "questions": [
+    {
+      "person": "sky",
+      "question": "What weather conditions trigger a session cancellation, and which specific thresholds must be met before notifying the duty coordinator?"
+    },
+    {
+      "person": "ops",
+      "question": "When a session is booked, what is the exact sequence of writes to the scheduling system, and which fields must be populated before the session status changes to 'booked'?"
+    },
+    {
+      "person": "chief",
+      "question": "After a duty decision is made, which personnel must be notified, what is the required callback sequence, and under what conditions is the decision declined or overridden?"
+    }
+  ]
+}

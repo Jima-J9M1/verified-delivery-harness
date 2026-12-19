@@ -1,0 +1,90 @@
+{
+  "routes": [
+    {
+      "event": "session.requested",
+      "reads": [
+        "read_weather",
+        "read_clock"
+      ],
+      "after": null,
+      "rules": [
+        {
+          "condition": {
+            "field": "cloudy",
+            "operator": "=",
+            "value": true
+          },
+          "actions": [
+            "cancel_session"
+          ],
+          "deferred": false
+        },
+        {
+          "condition": {
+            "field": "minutes_left",
+            "operator": "<",
+            "value": 27
+          },
+          "actions": [
+            "ask_duty"
+          ],
+          "deferred": true
+        },
+        {
+          "condition": {
+            "field": "minutes_left",
+            "operator": ">=",
+            "value": 27
+          },
+          "actions": [
+            "book_scope",
+            "notify_guest"
+          ],
+          "deferred": false
+        },
+        {
+          "condition": null,
+          "actions": [],
+          "deferred": false
+        }
+      ]
+    },
+    {
+      "event": "duty.decided",
+      "reads": [
+        "read_duty"
+      ],
+      "after": "session.requested",
+      "rules": [
+        {
+          "condition": {
+            "field": "approved",
+            "operator": "=",
+            "value": true
+          },
+          "actions": [
+            "book_scope",
+            "notify_guide"
+          ],
+          "deferred": false
+        },
+        {
+          "condition": {
+            "field": "approved",
+            "operator": "=",
+            "value": false
+          },
+          "actions": [
+            "decline_session"
+          ],
+          "deferred": false
+        },
+        {
+          "condition": null,
+          "actions": [],
+          "deferred": false
+        }
+      ]
+    }
+  ]
+}

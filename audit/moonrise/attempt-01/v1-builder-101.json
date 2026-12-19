@@ -1,0 +1,17 @@
+{
+  "ready": false,
+  "questions": [
+    {
+      "person": "sky",
+      "question": "What weather conditions trigger a session cancellation or deferral, and which specific thresholds must be met before notifying the scheduling lead?"
+    },
+    {
+      "person": "ops",
+      "question": "When a session is cancelled, what is the exact sequence of writes to the scheduling system, and which fields must be updated in what order to maintain a consistent pending state?"
+    },
+    {
+      "person": "chief",
+      "question": "After a duty decision is made, which approval outcomes require notification of the guest and guide, and what callback prerequisites must be satisfied before the session can be booked?"
+    }
+  ]
+}

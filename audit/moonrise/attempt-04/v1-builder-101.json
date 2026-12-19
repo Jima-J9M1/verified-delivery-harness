@@ -1,0 +1,17 @@
+{
+  "ready": false,
+  "questions": [
+    {
+      "person": "sky",
+      "question": "What weather conditions trigger a session cancellation or deferral, and which specific thresholds must be met before notifying the scheduling lead?"
+    },
+    {
+      "person": "ops",
+      "question": "When a session is cancelled, which fields are updated and in what order must the cancel_session, notify_guest, and notify_guide operations execute?"
+    },
+    {
+      "person": "chief",
+      "question": "What exact criteria and approval chain must be satisfied before a duty decision is finalized, and which staff members must be notified of the outcome?"
+    }
+  ]
+}

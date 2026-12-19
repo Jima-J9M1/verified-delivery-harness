@@ -1,0 +1,17 @@
+{
+  "ready": false,
+  "questions": [
+    {
+      "person": "sky",
+      "question": "What weather conditions trigger a session cancellation or deferral, and which specific fields in the session request must be checked before proceeding?"
+    },
+    {
+      "person": "ops",
+      "question": "What is the exact order and prerequisites for booking a scope, notifying the guest and guide, and finalizing a duty decision, including any pending states or callback requirements?"
+    },
+    {
+      "person": "chief",
+      "question": "When a session is declined, which approval outcomes and notification sequences must be followed, and are there any exceptions or ordered writes that override the default decline path?"
+    }
+  ]
+}

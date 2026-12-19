@@ -1,0 +1,4 @@
+{
+  "assessment": "Weather check: If cloudy, cancel session immediately (Sky). Otherwise, check clock. If minutes_left < 27, ask duty and wait for decision (Ops). If minutes_left >= 27, book scope and notify guest (Ops). Duty decision: If approved, book scope and notify guide (Chief). Otherwise decline session (Chief).",
+  "consistent": true
+}

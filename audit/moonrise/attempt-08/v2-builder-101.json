@@ -1,0 +1,17 @@
+{
+  "ready": false,
+  "questions": [
+    {
+      "person": "sky",
+      "question": "What is the current time window for session requests and what are the exact conditions for approving or declining a session request?"
+    },
+    {
+      "person": "ops",
+      "question": "What is the current notification procedure after duty approval and which specific fields or states must be updated before a guest or guide notification can be sent?"
+    },
+    {
+      "person": "chief",
+      "question": "What are the exact approval outcomes and pending state requirements for the duty.decided event, and are there any callback prerequisites before a session can be booked or declined?"
+    }
+  ]
+}

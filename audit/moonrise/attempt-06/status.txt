@@ -1,0 +1,2 @@
+blind-v1 failed Missing or invalid read_weather.cloudy
+AssertionError [ERR_ASSERTION]: activated v1

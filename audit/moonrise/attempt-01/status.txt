@@ -1,0 +1,2 @@
+blind-v1 failed Only the last rule must have condition null for session.requested
+AssertionError [ERR_ASSERTION]: activated v1

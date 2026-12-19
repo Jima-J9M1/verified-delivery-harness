@@ -1,0 +1,120 @@
+{
+  "version": "v2",
+  "routes": [
+    {
+      "event": "session.requested",
+      "lookup": "read_weather",
+      "additional": [
+        "read_clock"
+      ],
+      "rules": [
+        {
+          "priority": 1,
+          "action": "cancel_session",
+          "deferred": false,
+          "condition": {
+            "field": "read_weather.cloudy",
+            "op": "=",
+            "value": true
+          }
+        },
+        {
+          "priority": 2,
+          "action": "ask_duty",
+          "deferred": true,
+          "condition": {
+            "field": "read_clock.minutes_left",
+            "op": "<",
+            "value": 23
+          }
+        },
+        {
+          "priority": 3,
+          "action": "book_scope",
+          "deferred": false,
+          "next": [
+            "notify_guest"
+          ]
+        }
+      ]
+    },
+    {
+      "event": "duty.decided",
+      "lookup": "read_duty",
+      "after": "session.requested",
+      "rules": [
+        {
+          "priority": 1,
+          "action": "book_scope",
+          "deferred": false,
+          "next": [
+            "notify_guide"
+          ],
+          "condition": {
+            "field": "approved",
+            "op": "=",
+            "value": true
+          }
+        },
+        {
+          "priority": 2,
+          "action": "decline_session",
+          "deferred": false
+        }
+      ]
+    }
+  ],
+  "bindings": {
+    "read_weather": {
+      "kind": "read",
+      "ref": "id",
+      "title": "read_weather"
+    },
+    "read_clock": {
+      "kind": "read",
+      "ref": "id",
+      "title": "read_clock"
+    },
+    "cancel_session": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "cancel_session"
+    },
+    "ask_duty": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "ask_duty"
+    },
+    "book_scope": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "book_scope"
+    },
+    "notify_guest": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "notify_guest"
+    },
+    "read_duty": {
+      "kind": "read",
+      "ref": "id",
+      "title": "read_duty"
+    },
+    "notify_guide": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "notify_guide"
+    },
+    "decline_session": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "decline_session"
+    }
+  }
+}

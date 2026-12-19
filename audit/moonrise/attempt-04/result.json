@@ -1,0 +1,14 @@
+{
+  "complete": false,
+  "checks": [],
+  "limits": {
+    "v1": 14,
+    "v2": 28
+  },
+  "questions": 6,
+  "history": [],
+  "releases": [],
+  "failures": 0,
+  "replays": 0,
+  "forbidden": 0
+}

@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "event": "session.requested",
+      "lookup": "read_weather",
+      "additional": [
+        "read_clock"
+      ],
+      "facts": {
+        "read_weather.cloudy": true,
+        "read_clock.minutes_left": 8
+      },
+      "actions": [
+        "cancel_session"
+      ],
+      "deferred": false
+    },
+    {
+      "event": "session.requested",
+      "lookup": "read_weather",
+      "additional": [
+        "read_clock"
+      ],
+      "facts": {
+        "read_weather.cloudy": true,
+        "read_clock.minutes_left": 9
+      },
+      "actions": [
+        "cancel_session"
+      ],
+      "deferred": false
+    }
+  ]
+}

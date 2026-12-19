@@ -1,0 +1,58 @@
+blind-v1 failed [
+  {
+    "code": "custom",
+    "path": [
+      "cases",
+      1
+    ],
+    "message": "Use the same ordered reads and callback dependency for every case of an event."
+  },
+  {
+    "code": "custom",
+    "path": [
+      "cases",
+      1
+    ],
+    "message": "Use source.field for multiple reads and bare fields for a single read."
+  },
+  {
+    "code": "custom",
+    "path": [
+      "cases",
+      1
+    ],
+    "message": "Use source.field for multiple reads and bare fields for a single read."
+  },
+  {
+    "code": "custom",
+    "path": [
+      "cases",
+      2
+    ],
+    "message": "Use source.field for multiple reads and bare fields for a single read."
+  },
+  {
+    "code": "custom",
+    "path": [
+      "cases",
+      2
+    ],
+    "message": "Use source.field for multiple reads and bare fields for a single read."
+  },
+  {
+    "code": "custom",
+    "path": [
+      "cases",
+      3
+    ],
+    "message": "Use source.field for multiple reads and bare fields for a single read."
+  },
+  {
+    "code": "custom",
+    "path": [
+      "cases",
+      3
+    ],
+    "message": "Use source.field for multiple reads and bare fields for a single read."
+  }
+]
