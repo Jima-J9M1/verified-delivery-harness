@@ -31,7 +31,7 @@ export async function runRelayLoop(
       // failure retries in a tight loop with no delay, which risks looking like abuse to
       // the far end and never recovers on its own the way a single transient blip would.
       await new Promise((resolve) => setTimeout(resolve, backoffMs));
-      backoffMs = Math.min(backoffMs * 2, 30_000);
+      backoffMs = Math.min(backoffMs * 2, process.env.HARNESS_SHIFT === "1" ? 5000 : 30_000);
       continue;
     }
     backoffMs = 1000;
@@ -51,10 +51,16 @@ export async function runRelayLoop(
       }),
     );
 
-    try {
-      await connection.reply(item.message_id, payload);
-    } catch (error) {
-      opts.onError?.(error, item);
+    for(let attempt=0;attempt<3;attempt++){
+      try{
+        await connection.reply(item.message_id,payload);
+        break;
+      }catch(error){
+        opts.onError?.(error,item);
+        const code=Number((error as {code?:number})?.code);
+        if(attempt===2 || !(error instanceof TypeError || code>=500))break;
+        await new Promise(resolve=>setTimeout(resolve,100*(attempt+1)));
+      }
     }
   }
 }
@@ -83,6 +89,7 @@ async function handleItem(item: InboxItem, dispatch: ToolDispatcher): Promise<Re
       return dispatch(item.tool, args);
     }
     case "webhook":
+      if(process.env.HARNESS_SHIFT==="1")await (await import("../workflow/shift.js")).shiftWebhook(item);
       // Disclosed gap (architecture.md section 1): no inbound-run-webhook handling is built yet.
       // Answered per the relay's own contract ("{} for a webhook") rather than left unanswered.
       return { output: {} };

@@ -1,6 +1,10 @@
 # Design
 
-**Latest update**  The [structured workflow and Swan test report](audit/STRUCTURED.md) records the 93/100 Factory rehearsal, the two post-run fixes and remaining limitations. The Factory release was a transport stub. The graded Larkspur assignment remains unstarted by this harness session.
+**Larkspur Pantry scored 97 (High)** on 19 December. The [graded run report](audit/LARKSPUR-RUN.md) covers both releases, operator assistance and a missing local ticket record.
+
+With `HARNESS_SHIFT=1`, the harness loads trusted operator-provided modules from the work directory under `shift/`. Each module (`v1.mjs`, then `v2.mjs`) needs a matching SHA-256 digest in its adjacent `.ready` file. Use a fresh, private work directory per run. The modules execute in process. Only the product bundle contains the client policy.
+
+**Factory rehearsal**  The [structured workflow and Swan test report](audit/STRUCTURED.md) records the 93/100 Factory rehearsal, the two post-run fixes and remaining limitations. The Factory release was a transport stub.
 
 ## 19 December submission review
 

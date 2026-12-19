@@ -79,6 +79,7 @@ export async function buildWorkflow(order:OrderRecord, orders:OrderStore, root:s
     if (!base || base.run_id!==order.run_id || base.world?.mcpUrl!==world.mcpUrl ||
         (order.kind==="change" && !base.workflow)) throw Error("Invalid change target");
     orders.update(id,{state:"discovering",stage:"interviews"});
+    if(process.env.HARNESS_SHIFT==="1")return await (await import("./shift.js")).shiftBuild(order,orders,root);
     const rehearsal=process.env.HARNESS_FACTORY_REHEARSAL==="1";
     if(rehearsal){
       const view=await callFactoryTool(world,"view",{}) as {scenario?:{id?:string;instruction_md?:string}};

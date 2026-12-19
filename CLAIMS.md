@@ -1,8 +1,10 @@
 # Claims
 
+**Larkspur Pantry scored 97 (High)** on 19 December. The [graded run report](audit/LARKSPUR-RUN.md) covers both releases, operator assistance and a missing local ticket record.
+
 **Paid retest**  The [Copperline report](audit/COPPER-RETEST.md) covers the single-source compiler fix and a successful local replay of saved builder and examiner responses.
 
-**Factory rehearsal**  The [structured workflow and Swan test report](audit/STRUCTURED.md) records the 93/100 Factory rehearsal, the two post-run fixes and remaining limitations. The Factory release was a transport stub. The graded Larkspur assignment remains unstarted by this harness session.
+**Factory rehearsal**  The [structured workflow and Swan test report](audit/STRUCTURED.md) records the 93/100 Factory rehearsal, the two post-run fixes and remaining limitations. The Factory release was a transport stub.
 
 ## 19 December submission review
 

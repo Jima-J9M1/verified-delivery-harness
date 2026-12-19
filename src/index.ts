@@ -146,6 +146,10 @@ const pipelineConfig: PipelineConfig = {
 // — see resumeStrandedOrders.ts's own header for why this must run on every restart, same
 // reasoning as reconcileLiveOrders above it, found by comparing this harness against the
 // "pause-and-resumable" principle in published harness-engineering writeups.
+if(process.env.HARNESS_SHIFT==="1"){
+  for(const o of orders.all())if(o.kind==="new_product" && o.stage==="shift" && o.workflow)
+    await (await import("./workflow/shift.js")).restoreShift(o,dataDir);
+}
 const resumed = resumeStrandedOrders(orders, pipelineConfig);
 if (resumed.length > 0) {
   console.log(
@@ -197,7 +201,7 @@ if (relayKey) {
         ]);
         console.log(`Relay transport connected to ${relayUrl} (2 independent pollers)`);
         const loopOpts = {
-          waitS: 5,
+          waitS: process.env.HARNESS_SHIFT === "1" ? 2 : 5,
           onItem: (item: { kind: string; tool?: string; type?: string; message_id: string }) =>
             console.log(`[relay] ${item.kind} ${item.tool ?? item.type ?? ""} (${item.message_id})`),
           onError: (error: unknown, item?: { message_id: string }) =>
