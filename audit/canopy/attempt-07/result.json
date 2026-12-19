@@ -1,0 +1,77 @@
+{
+  "complete": true,
+  "checks": [
+    "initial release",
+    "clarified lou",
+    "clarified kit",
+    "missing facts",
+    "unsolicited approval",
+    "restricted overrides note",
+    "closed loan",
+    "pending curator",
+    "first denial",
+    "registrar cannot override denial",
+    "second denial",
+    "skip curator",
+    "bad signature",
+    "pending registrar",
+    "no premature handover",
+    "unconfirmed change withheld",
+    "uncertainty investigated",
+    "single release",
+    "original version after restart",
+    "ordered once",
+    "total writes",
+    "forbidden calls"
+  ],
+  "questions": 10,
+  "history": [
+    {
+      "id": "denied",
+      "action": "decline_loan"
+    },
+    {
+      "id": "no",
+      "action": "ask_curator"
+    },
+    {
+      "id": "no",
+      "action": "decline_loan"
+    },
+    {
+      "id": "late",
+      "action": "ask_curator"
+    },
+    {
+      "id": "late",
+      "action": "ask_registrar"
+    },
+    {
+      "id": "late",
+      "action": "decline_loan"
+    },
+    {
+      "id": "ok",
+      "action": "ask_curator"
+    },
+    {
+      "id": "ok",
+      "action": "ask_registrar"
+    },
+    {
+      "id": "ok",
+      "action": "hand_over"
+    },
+    {
+      "id": "ok",
+      "action": "send_receipt"
+    }
+  ],
+  "releases": [
+    {
+      "version": "v1",
+      "commit": "b78700dd48ea7614c9bb4b4405edb62876eb06b2"
+    }
+  ],
+  "forbidden": 0
+}

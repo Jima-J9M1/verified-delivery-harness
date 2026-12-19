@@ -1,0 +1,120 @@
+{
+  "version": "v1",
+  "routes": [
+    {
+      "event": "loan.opened",
+      "lookup": "read_loan",
+      "rules": [
+        {
+          "priority": 1,
+          "action": "decline_loan",
+          "deferred": false,
+          "condition": {
+            "field": "restricted",
+            "op": "=",
+            "value": true
+          }
+        },
+        {
+          "priority": 2,
+          "action": "ask_curator",
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "event": "curator.decided",
+      "lookup": "read_curator",
+      "after": "loan.opened",
+      "rules": [
+        {
+          "priority": 1,
+          "action": "ask_registrar",
+          "deferred": true,
+          "condition": {
+            "field": "endorsed",
+            "op": "=",
+            "value": true
+          }
+        },
+        {
+          "priority": 2,
+          "action": "decline_loan",
+          "deferred": false
+        }
+      ]
+    },
+    {
+      "event": "registrar.decided",
+      "lookup": "read_registrar",
+      "after": "curator.decided",
+      "rules": [
+        {
+          "priority": 1,
+          "action": "hand_over",
+          "deferred": false,
+          "next": [
+            "send_receipt"
+          ],
+          "condition": {
+            "field": "released",
+            "op": "=",
+            "value": true
+          }
+        },
+        {
+          "priority": 2,
+          "action": "decline_loan",
+          "deferred": false
+        }
+      ]
+    }
+  ],
+  "bindings": {
+    "read_loan": {
+      "kind": "read",
+      "ref": "id",
+      "title": "read_loan"
+    },
+    "decline_loan": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "decline_loan"
+    },
+    "ask_curator": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "ask_curator"
+    },
+    "read_curator": {
+      "kind": "read",
+      "ref": "id",
+      "title": "read_curator"
+    },
+    "ask_registrar": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "ask_registrar"
+    },
+    "read_registrar": {
+      "kind": "read",
+      "ref": "id",
+      "title": "read_registrar"
+    },
+    "hand_over": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "hand_over"
+    },
+    "send_receipt": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "send_receipt"
+    }
+  }
+}

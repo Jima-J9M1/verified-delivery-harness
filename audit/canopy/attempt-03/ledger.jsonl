@@ -1,0 +1,1 @@
+{"runId":"blind","product":"product-183b9481","moldVersion":"v1","loopIteration":101,"harness":"nvidia-free","model":"nvidia/nemotron-3.5-lightning-30b-a3b","stage":"interview","tokensIn":314,"tokensOut":127,"costUsd":0,"costReported":false,"startedAt":"2026-12-19T21:00:41.528Z","endedAt":"2026-12-19T21:00:44.268Z","outcome":"pass"}

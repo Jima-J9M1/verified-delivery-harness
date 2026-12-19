@@ -1,0 +1,1 @@
+{"ready":false,"questions":[{"person":"ari","question":"You require both hand_over then send_receipt in that order. If hand_over fails partway through, does the process stop entirely or does send_receipt still execute for the partial handover?"}]}
