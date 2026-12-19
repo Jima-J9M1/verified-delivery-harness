@@ -641,3 +641,16 @@ test("examiner cases must describe a single read sequence per event and only wri
   for(const change of [{actions:["b"]},{after:"entry"},{facts:{flag:true}},{lookup:"save"},{lookup:"b",additional:["a"]}])
     assert.throws(()=>validateExam({cases:[valid,{...valid,...change}]},tools));
 });
+
+test("single-source examiner names require an exact lookup and evidence adds numeric boundaries",()=>{
+  const tools:import("./interviews.js").Catalog=new Map([
+    ["a",{kind:"read",ref:"id",title:"a"}],["save",{kind:"write",ref:"id",title:"save"}]
+  ]);
+  const row={event:"entry",lookup:"a",facts:{"a.n":7},actions:["save"],deferred:false};
+  const parsed=validateExam({cases:[row]},tools);
+  assert.deepEqual(parsed.cases[0].facts,{n:7});
+  assert.deepEqual(row.facts,{"a.n":7});
+  for(const facts of [{"b.n":7},{"a.n":7,n:8}])
+    assert.throws(()=>validateExam({cases:[{...row,facts}]},tools));
+  assert.deepEqual(missingExamInputs(parsed,["n is less than 7"]).map(x=>x.facts.n),[6,8]);
+});

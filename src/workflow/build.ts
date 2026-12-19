@@ -264,7 +264,7 @@ export async function buildWorkflow(order:OrderRecord, orders:OrderStore, root:s
                 },attempt+1),catalog);
               }
               if(provider==="nvidia-free" || process.env.HARNESS_EXPAND_EXAM==="1"){
-                const additionalInputs=missingExamInputs(expectations);
+                const additionalInputs=missingExamInputs(expectations,replies);
                 if(additionalInputs.length){
                   const extra=validateExam(await workflowChat("examiner",{...context,additionalInputs},attempt+2),catalog);
                   const matching=extra.cases.filter(c=>additionalInputs.some(x=>x.event===c.event &&

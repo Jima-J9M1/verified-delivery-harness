@@ -34,6 +34,17 @@ export function portablePlan(output:unknown,replies:string[],catalog:Catalog,eve
 export function validateExam(output:unknown,catalog?:Catalog){
   if(!catalog)return checks.parse(output);
   // Check tool contracts without revealing the builder's plan to the examiner.
+  const parsed=checks.parse(output);
+  for(const row of parsed.cases){
+    if(row.additional?.length)continue;
+    for(const field of Object.keys(row.facts)){
+      const [source,key]=field.split(".");
+      if(source!==row.lookup || !key || !/^\w+\.\w+$/.test(field) ||
+         Object.hasOwn(row.facts,key) || key==="__proto__")continue;
+      row.facts[key]=row.facts[field];
+      delete row.facts[field];
+    }
+  }
   return checks.superRefine(({cases},ctx)=>{
     const sources=new Map<string,string>();
     cases.forEach((row,i)=>{
@@ -51,21 +62,30 @@ export function validateExam(output:unknown,catalog?:Catalog){
           issue("Use source.field for multiple reads and bare fields for a single read.");
       }
     });
-  }).parse(output);
+  }).parse(parsed);
 }
 
-// Ask for missing interactions using only the examiner's own observations.
+// Combine examiner observations with explicit thresholds from staff.
 // Do not copy expected decisions or expose the candidate workflow to the examiner.
-export function missingExamInputs(output:unknown){
+export function missingExamInputs(output:unknown,replies:string[]=[]){
   const {cases}=validateExam(output);
   const missing:Array<{event:string;facts:Record<string,boolean|number>}>=[];
   for(const event of new Set(cases.map(c=>c.event))){
     const group=cases.filter(c=>c.event===event);
     const fields=[...new Set(group.flatMap(c=>Object.keys(c.facts)))];
-    if(fields.length<2 || fields.length>4)continue;
+    if(!fields.length || fields.length>4)continue;
     let matrix:Record<string,boolean|number>[]=[{}];
     for(const field of fields){
       const values=[...new Set(group.map(c=>c.facts[field]).filter(v=>v!==undefined))];
+      if(values.every(v=>typeof v==="number")){
+        for(const reply of replies){
+          for(const match of reply.matchAll(/\b(\w+(?:\.\w+)?)\s*(?:>=|<=|>|<|is less than|is greater than|is at least|is at most|exceeds)\s*(-?\d+)\b/gi)){
+            if(match[1]!==field)continue;
+            const n=Number(match[2]);
+            for(const x of [n-1,n,n+1])if(Number.isSafeInteger(x) && !values.includes(x))values.push(x);
+          }
+        }
+      }
       if(values.length*matrix.length>32){matrix=[];break;}
       matrix=matrix.flatMap(row=>values.map(value=>({...row,[field]:value})));
     }
