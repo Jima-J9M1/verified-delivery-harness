@@ -22,7 +22,8 @@ const root=mkdtempSync("audit/worlds-")
 console.log(root)
 const paid=process.argv.includes("--paid-copper-once")
 if(paid && process.argv.length!==3)throw Error("Paid test must run alone")
-const blind=process.argv.includes("--blind-nvidia")?(await import("./blind.mjs")).makeWorld():null
+const canopy=process.argv.includes("--canopy-nvidia")
+const blind=canopy?(await import("./canopy.mjs")).makeWorld():process.argv.includes("--blind-nvidia")?(await import("./blind.mjs")).makeWorld():null
 const harborReplay=process.argv.includes("--harbor-replay")
 if(harborReplay && process.argv.length!==3)throw Error("Harbor replay must run alone")
 const harborTest=harborReplay || process.argv.includes("--harbor-nvidia")
@@ -31,6 +32,7 @@ if(nvidia && process.argv.length!==3)throw Error("NVIDIA test must run alone")
 const router=nvidia || paid || process.argv.includes("--openrouter-free")
 if(router && ["--ollama","--gateway","--model"].some(flag=>process.argv.includes(flag)))throw Error("Choose one model provider")
 const free=nvidia?{
+  ...(canopy?{HARNESS_ADAPTIVE_INTERVIEWS:"1"}:{}),
   HARNESS_WORKFLOW_PROVIDER:"nvidia-free",HARNESS_SYNTHETIC_TRACE:"1",
   HARNESS_BUILDER_MODEL:process.env.NVIDIA_BUILDER_MODEL??"nvidia/nemotron-3.5-lightning-30b-a3b",
   HARNESS_EXAMINER_MODEL:process.env.NVIDIA_EXAMINER_MODEL??"poolside/laguna-xs-2.1",
@@ -133,7 +135,7 @@ try{
   assert.deepEqual(description.models,free?[free.HARNESS_BUILDER_MODEL,free.HARNESS_EXAMINER_MODEL]:fixture?["build-fixture","exam-fixture"]:pair?[pair.HARNESS_BUILDER_MODEL,pair.HARNESS_EXAMINER_MODEL]:local?["Apple Foundation Models"]:[])
   console.log("Configured models",description.models)
   if(blind){
-    const {checkBlind}=await import("./blind-test.mjs")
+    const {checkBlind}=await import(canopy?"./canopy-test.mjs":"./blind-test.mjs")
     await checkBlind({root,order,deliver,products,start,stop,state:server.states.blind,limits:blind.limits,
       withTamper:async work=>{tamper=true;try{await work()}finally{tamper=false}}})
   }else if(harborTest){

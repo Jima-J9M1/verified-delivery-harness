@@ -37,6 +37,7 @@ export async function serve(includeModel=false,includeGateway=false,includeParce
           const p=spec.people.find(([id])=>id===persona_id)
           if(key==="blind"){
             if(!p||++state.questions>60||question.length>1400)throw Error("Interview refused")
+            if(spec.answer)return {reply:spec.answer(state,persona_id,question)}
             const recheck=/recheck/i.test(question) && /guests/i.test(question)
             if(!recheck && !/rules|policy|seating|collection/i.test(question))return {reply:"Please ask about our work."}
             return {reply:p[3](state.revision,recheck)}
