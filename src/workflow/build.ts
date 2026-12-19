@@ -124,10 +124,21 @@ export async function buildWorkflow(order:OrderRecord, orders:OrderStore, root:s
       process.env.HARNESS_WORKFLOW_PROVIDER==="nvidia-free" && brief.personas.every(p=>!p.suggested_questions.length);
     if(adaptive){
       const staff=brief.personas.map(({id,role})=>({id,role}));
-      replies.push(...await adaptiveInterviews(staff,(current,round)=>chat("builder",{
-        interviewRound:round,request:brief.request,staff,current,eventIds:Object.values(brief.events),
-        operations:[...catalog.keys()]
-      },root,order.run_id,product,brief.revision,100+round),(i,q,followup)=>interview(i,followup,q)));
+      replies.push(...await adaptiveInterviews(staff,async(current,round)=>{
+        const query=(retry:boolean)=>chat("builder",{
+          interviewRound:round,request:brief.request,staff,current,eventIds:Object.values(brief.events),
+          operations:[...catalog.keys()],...(retry?{formatReminder:"One short question per person. Return only the required JSON."}:{})
+        },root,order.run_id,product,brief.revision,(retry?200:100)+round);
+        try{return await query(false);}
+        catch(error){
+          if(!(error instanceof MalformedDraft))throw error;
+          try{return await query(true);}
+          catch(second){
+            if(second instanceof MalformedDraft)throw Error("Incomplete interview JSON after retry");
+            throw second;
+          }
+        }
+      },(i,q,followup)=>interview(i,followup,q)));
     }else for (const i of questions.keys()) replies.push(await interview(i));
     if(discover){
       const verified=await reconcileInterviews(replies,(i,q)=>interview(i,true,q));

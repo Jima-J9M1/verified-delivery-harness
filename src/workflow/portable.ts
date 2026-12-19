@@ -158,7 +158,7 @@ export async function chat(role:Role,input:unknown,root:string,runId:string,prod
       limit!==0.06 || rate!==2/1e6 || model!==(role==="builder"?"openai/gpt-4.1-mini":"google/gemini-3.1-flash-lite")))
     throw Error("Invalid paid test configuration");
   const interviewing=nvidia && role==="builder" && input!==null && typeof input==="object" && "interviewRound" in input;
-  const max_tokens=3000;
+  const max_tokens=interviewing?1200:3000;
   let guide="";
   if((free || paidTest) && input && typeof input==="object" && "events" in input && "tools" in input){
     const ids=Object.values(z.record(z.string(),z.string()).parse(input.events));
