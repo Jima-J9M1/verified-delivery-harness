@@ -61,7 +61,7 @@ export const conflictPrompt = [
 
 export const reviewPrompt = [
   'Judge only the latest verified replies. Do they agree on the actions and conditions for each event?',
-  'Return only JSON {"consistent":true} when they agree, or {"consistent":false} for unanswered events, conflicting instructions or unresolved uncertainty.',
+  'Return JSON {"assessment":"Brief public policy summary or the exact disputed case and incompatible instructions","consistent":true}. Set consistent=false for conflicting instructions, unanswered events or unresolved uncertainty.',
   'First apply explicit precedence. An overriding terminal exception and a rule for the remaining cases are consistent.',
   'Compare outcomes only for identical events and conditions. Independent events, deferred callbacks and immediate outcomes may require different actions.',
   'A conflict exists if staff require incompatible outcomes on the same path without an explicit priority. Do not demand extra implementation details.'
@@ -73,7 +73,8 @@ export function interviewRound(mode:"open"|"verify"|"review",ids:string[],output
     const {question}=z.strictObject({question:z.string().trim().min(5).max(1400)}).parse(output);
     return {ready:false,questions:ids.map(person=>({person,question}))};
   }
-  if(!z.strictObject({consistent:z.boolean()}).parse(output).consistent)throw Error("Unresolved staff conflict");
+  const review=z.strictObject({assessment:z.string().trim().min(5).max(1800),consistent:z.boolean()}).parse(output);
+  if(!review.consistent)throw Error("Unresolved staff conflict");
   return {ready:true,questions:[]};
 }
 

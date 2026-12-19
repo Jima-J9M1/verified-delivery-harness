@@ -596,7 +596,7 @@ test("a shared dispute reaches every source and unresolved evidence stops the bu
     rounds.push(mode);
     return interviewRound(mode,ids,mode==="open"?
       {ready:false,questions:ids.map(person=>({person,question:"Which policy?"}))}:
-      mode==="verify"?{question:"Does clearance permit release?"}:{consistent});
+      mode==="verify"?{question:"Does clearance permit release?"}:{assessment:"Verify clearance",consistent});
   },async(i,_,followup)=>uncertain && i===0?"Cannot confirm.":followup || i===1?"Wait for approval.":"Release immediately.");
   assert.deepEqual(await run(true,false),["Wait for approval.","Wait for approval."]);
   assert.deepEqual(rounds,["open","verify","review"]);
