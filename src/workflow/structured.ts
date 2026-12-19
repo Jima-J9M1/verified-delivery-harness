@@ -19,6 +19,15 @@ export const builderSchema=z.toJSONSchema(workflowDraft,{target:"draft-7"});
 
 // Only trusted code emits syntax for the shared interview compiler.
 // Models cannot set priorities, bind arguments or supply executable code.
+export function canonicalField(field:string,reads:string[]){
+  const [source,property]=field.split(".");
+  if(reads.length===1 && property){
+    if(source!==reads[0])throw Error("Field source must match "+reads[0]);
+    return property;
+  }
+  return field;
+}
+
 export function compileDraft(input:unknown){
   const {routes}=workflowDraft.parse(input);
   const lines:string[]=[];
@@ -28,7 +37,7 @@ export function compileDraft(input:unknown){
     for(const [i,{condition:c,actions,deferred}] of rules.entries()){
       if((i===rules.length-1)!==(c===null))throw Error("Only the last rule must have condition null for "+event);
       if(c && typeof c.value==="boolean" && c.operator!=="=")throw Error("Boolean conditions require equality");
-      const test=c?"if "+c.field+" "+c.operator+" "+c.value:"otherwise";
+      const test=c?"if "+canonicalField(c.field,reads)+" "+c.operator+" "+c.value:"otherwise";
       lines.push(event+" "+(i+1)+": "+test+" then "+(deferred?"defer ":"do ")+actions.join(" then ")+".");
     }
   }

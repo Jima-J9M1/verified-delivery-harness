@@ -42,9 +42,11 @@ if(free && !paid){
 const pair=process.argv.includes("--ollama")?ollamaEnv():null
 if(pair && (process.argv.includes("--model") || process.argv.includes("--gateway")))throw Error("Choose one model provider")
 const local=!!pair || process.argv.includes("--model")
+const replayTest=process.argv.includes("--replay-copper")
+if(replayTest && (router || local || process.argv.length!==3))throw Error("Offline replay must run alone")
 const invalidTest=process.argv.includes("--invalid-drafts")
 const repairTest=process.argv.includes("--compiler-repair")
-const fixture=process.argv.includes("--gateway")?await gateway(invalidTest?"invalid":repairTest?"compiler":"gate"):null
+const fixture=replayTest?await gateway("replay"):process.argv.includes("--gateway")?await gateway(invalidTest?"invalid":repairTest?"compiler":"gate"):null
 const server=await serve(local,!!fixture || router)
 const secret="whsec_"+randomBytes(32).toString("base64")
 const hook=new Webhook(secret)
@@ -332,7 +334,11 @@ try{
     const state=server.states.copper
     assert.equal(state.releases.length,1)
     assert.equal(state.exam.length,0)
-    if(fixture){
+    if(replayTest){
+      assert.deepEqual(fixture.calls.map(c=>c.model),["build-fixture","exam-fixture"])
+      assert.deepEqual(fixture.calls[0].input,fixture.calls[1].input)
+      assert.ok(!("prior" in fixture.calls[1].input))
+    }else if(fixture){
       const roles=repairTest?["build-fixture","build-fixture","exam-fixture"]:["build-fixture","exam-fixture","build-fixture"]
       assert.deepEqual(fixture.calls.map(c=>c.model),roles)
       const [first,exam,retry]=[fixture.calls[0],fixture.calls[repairTest?2:1],fixture.calls[repairTest?1:2]]
@@ -356,7 +362,10 @@ try{
     assert.deepEqual(state.history.map(h=>h.action),["block_loan","reserve","send_receipt","request_review","check_in"])
     assert.equal(state.forbidden,0)
     const ledger=readFileSync(root+"/data/ledger/"+products.copper+".jsonl","utf8").trim().split("\n").map(JSON.parse)
-    if(free){
+    if(replayTest){
+      assert.deepEqual(ledger.filter(r=>r.stage==="gate").map(r=>r.outcome),["pass"])
+      console.log("PASS saved Copperline draft and independent exam, committed release, ordered writes, deferral and duplicate delivery")
+    }else if(free){
       const calls=ledger.filter(r=>r.harness===(paid?"workflow-gateway":"openrouter-free"))
       assert.deepEqual([...new Set(calls.map(c=>c.model))],[free.HARNESS_BUILDER_MODEL,free.HARNESS_EXAMINER_MODEL])
       assert.ok(calls.every(c=>(paid?c.costUsd>=0:c.costUsd===0) && c.outcome==="pass" && c.tokensIn>0 && c.tokensOut>0))

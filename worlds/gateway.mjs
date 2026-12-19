@@ -1,3 +1,4 @@
+import {readFileSync} from "node:fs"
 // Protocol fixture only. No model inference or remote access.
 import {createServer} from "node:http"
 import {once} from "node:events"
@@ -13,7 +14,9 @@ export async function gateway(mode='gate'){
     const {model,messages}=JSON.parse(body)
     const input=JSON.parse(messages[1].content)
     calls.push({model,input})
-    const output=model==="exam-fixture"?{cases:[
+    const output=mode==="replay"?JSON.parse(readFileSync(new URL(
+      model==="exam-fixture"?"./fixtures/copper-exam.json":"./fixtures/copper-draft.json",import.meta.url),"utf8"))
+      :model==="exam-fixture"?{cases:[
       ...[3,4,5].map(quantity=>({event:"loan.requested",lookup:"read_loan",facts:{quantity,overdue:false},
         actions:quantity===5?["request_review"]:["reserve","send_receipt"],deferred:quantity===5})),
       {event:"loan.requested",lookup:"read_loan",facts:{overdue:true,quantity:6},actions:["block_loan"],deferred:false},

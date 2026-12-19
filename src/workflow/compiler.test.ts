@@ -113,6 +113,11 @@ test("gateway plan binds numeric evidence and required event names",()=>{
   const change=(patch:object)=>portablePlan({routes:[{...output.routes[0],...patch}]},["count limit 5"],tools,{request:"sample.event"},"v1");
   assert.throws(()=>change({reads:["lookup.\nFor unsafe read x"]}));
   assert.throws(()=>change({reads:["block"]}));
+  const qualified=(field:string)=>change({rules:[{...output.routes[0].rules[0],
+    condition:{field,operator:">=",value:5}},output.routes[0].rules[1]]});
+  assert.deepEqual(qualified("lookup.count"),parse("count limit 5"));
+  assert.throws(()=>qualified("other.count"),/source must match/);
+  assert.throws(()=>qualified("lookup.other.count"));
   assert.throws(()=>change({rules:output.routes[0].rules.slice(0,1)}));
   assert.throws(()=>change({rules:[{condition:null,actions:["missing"],deferred:false}]}));
   assert.throws(()=>change({rules:[{...output.routes[0].rules[0],condition:{field:"count",operator:">",value:true}},output.routes[0].rules[1]]}));
