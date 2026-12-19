@@ -60,11 +60,13 @@ export const conflictPrompt = [
 ].join(" ");
 
 export const reviewPrompt = [
-  'Judge only the latest verified replies. Do they agree on the actions and conditions for each event?',
-  'Return JSON {"assessment":"Brief public policy summary or the exact disputed case and incompatible instructions","consistent":true}. Set consistent=false for conflicting instructions, unanswered events or unresolved uncertainty.',
-  'First apply explicit precedence. An overriding terminal exception and a rule for the remaining cases are consistent.',
-  'Compare outcomes only for identical events and conditions. Independent events, deferred callbacks and immediate outcomes may require different actions.',
-  'A conflict exists if staff require incompatible outcomes on the same path without an explicit priority. Do not demand extra implementation details.'
+  'Summarize the combined decision table as public business rules, one row per outcome.',
+  'Return JSON {"assessment":"concise rules or a concrete contradiction","consistent":true}.',
+  'A terminal override ends that case. Apply subsequent rules only to remaining cases.',
+  'Example: A says locked accounts must stop and this overrides all fees. B says after the lock check charge when unpaid, otherwise continue.',
+  'Output {"assessment":"Locked: stop. Unlocked and unpaid: charge. Unlocked and paid: continue.","consistent":true}.',
+  'If instead B explicitly requires charging locked accounts despite the stop, output {"assessment":"Locked and unpaid: A requires stop, B requires charge despite lock.","consistent":false}.',
+  'Use only the supplied evidence. Mark false if a required event lacks instructions or uncertainty remains.'
 ].join(" ");
 
 export function interviewRound(mode:"open"|"verify"|"review",ids:string[],output:unknown){
