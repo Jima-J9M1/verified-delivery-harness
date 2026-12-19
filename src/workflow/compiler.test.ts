@@ -471,3 +471,35 @@ test("paid synthetic test pins scope, endpoint and budget and records provider c
     assert.equal(JSON.parse(readFileSync(join(root,"ledger","test.jsonl"),"utf8")).costUsd,0.0004292);
   }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test("NVIDIA synthetic test isolates keys, pins the endpoint and blocks mismatched replies",async()=>{
+  const root=mkdtempSync(join(tmpdir(),"nvidia-"));
+  const env={HARNESS_WORKFLOW_PROVIDER:"nvidia-free",HARNESS_SYNTHETIC_TRACE:"1",SIMHOURS_BUDGET_USD:"0",
+    HARNESS_BUILDER_MODEL:"one/plan",HARNESS_EXAMINER_MODEL:"two/check",
+    NVIDIA_FREE_BUILDER_KEY:"nvapi-first",NVIDIA_FREE_EXAMINER_KEY:"nvapi-second",
+    SIMHOURS_MODEL_API_KEY:"unused",SIMHOURS_MODEL_OPENAI_BASE_URL:"https://example.invalid"};
+  const seen:string[]=[];
+  let mode="pass";
+  const mock:typeof fetch=async(url,init)=>{
+    assert.equal(String(url),"https://integrate.api.nvidia.com/v1/chat/completions");
+    assert.equal(init?.redirect,"error");
+    const body=JSON.parse(String(init?.body));
+    assert.equal(body.provider,undefined);
+    assert.equal(body.stream,false);
+    seen.push(new Headers(init?.headers).get("authorization")!);
+    return Response.json({model:mode==="wrong"?"other/model":body.model,
+      usage:{prompt_tokens:10,completion_tokens:12,...(mode==="charge"?{cost:1}:{})},
+      choices:[{finish_reason:"stop",message:{content:"{}"}}]});
+  };
+  try{
+    await chat("builder",{},root,"copper","p","v1",1,env,mock);
+    await chat("examiner",{},root,"copper","p","v1",1,env,mock);
+    await assert.rejects(chat("builder",{},root,"live","p","v1",1,env,mock));
+    await assert.rejects(chat("builder",{},root,"copper","p","v1",1,{...env,NVIDIA_FREE_EXAMINER_KEY:"nvapi-first"},mock));
+    assert.deepEqual(seen,["Bearer nvapi-first","Bearer nvapi-second"]);
+    for(mode of ["wrong","charge"])await assert.rejects(chat("builder",{},root,"copper","p","v1",1,env,mock));
+    const log=readFileSync(join(root,"ledger","p.jsonl"),"utf8");
+    assert.doesNotMatch(log,/nvapi-/);
+    assert.match(log,/"costReported":false/);
+  }finally{rmSync(root,{recursive:true,force:true})}
+});

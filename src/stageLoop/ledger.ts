@@ -24,6 +24,7 @@ export interface LedgerRow {
   tokensIn: number;
   tokensOut: number;
   costUsd: number;
+  costReported?: boolean;
   startedAt: string;
   endedAt: string;
   outcome: StageRunResult["outcome"];

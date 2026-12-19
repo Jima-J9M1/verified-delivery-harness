@@ -119,7 +119,7 @@ export async function buildWorkflow(order:OrderRecord, orders:OrderStore, root:s
     const provider=process.env.HARNESS_WORKFLOW_PROVIDER;
     const pair=local && provider==="ollama"
       ? await ollamaPair({root,runId:order.run_id,product,version:brief.revision}) : undefined;
-    const portable=local && (provider==="openai-compatible" || provider==="openrouter-free" || (!!pair && (!brief.numeric_field || !!brief.arguments)));
+    const portable=local && (provider==="openai-compatible" || provider==="openrouter-free" || provider==="nvidia-free" || (!!pair && (!brief.numeric_field || !!brief.arguments)));
     const ask:NumericGenerator=pair?.numeric ?? ((role,input,attempt)=>
       generate(role,input,root,product,brief.revision,attempt));
     const workflowChat=pair?.workflow ?? ((role:"builder"|"examiner",input:unknown,attempt:number)=>

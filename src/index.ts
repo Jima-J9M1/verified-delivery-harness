@@ -74,7 +74,7 @@ const worldClientFactory: WorldClientFactory = (credentials) =>
 
 // describe reports configured capabilities. Per-order calls are recorded separately.
 const interviewMode=process.env.HARNESS_WORKFLOW_MODE==="interview-v1";
-const workflowModels=["ollama","openai-compatible","openrouter-free"].includes(process.env.HARNESS_WORKFLOW_PROVIDER??"")
+const workflowModels=["ollama","openai-compatible","openrouter-free","nvidia-free"].includes(process.env.HARNESS_WORKFLOW_PROVIDER??"")
   ? [...new Set([process.env.HARNESS_BUILDER_MODEL,process.env.HARNESS_EXAMINER_MODEL]
       .filter((id):id is string=>!!id))]
   : process.env.HARNESS_LOCAL_MODEL_BIN ? ["Apple Foundation Models"] : [];

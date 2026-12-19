@@ -20,9 +20,17 @@ const root=mkdtempSync("audit/worlds-")
 console.log(root)
 const paid=process.argv.includes("--paid-copper-once")
 if(paid && process.argv.length!==3)throw Error("Paid test must run alone")
-const router=paid || process.argv.includes("--openrouter-free")
+const nvidia=process.argv.includes("--nvidia-free")
+if(nvidia && process.argv.length!==3)throw Error("NVIDIA test must run alone")
+const router=nvidia || paid || process.argv.includes("--openrouter-free")
 if(router && ["--ollama","--gateway","--model"].some(flag=>process.argv.includes(flag)))throw Error("Choose one model provider")
-const free=paid?{
+const free=nvidia?{
+  HARNESS_WORKFLOW_PROVIDER:"nvidia-free",HARNESS_SYNTHETIC_TRACE:"1",
+  HARNESS_BUILDER_MODEL:process.env.NVIDIA_BUILDER_MODEL??"nvidia/nemotron-3.5-lightning-30b-a3b",
+  HARNESS_EXAMINER_MODEL:process.env.NVIDIA_EXAMINER_MODEL??"poolside/laguna-xs-2.1",
+  NVIDIA_FREE_BUILDER_KEY:process.env.NVIDIA_FREE_BUILDER_KEY,
+  NVIDIA_FREE_EXAMINER_KEY:process.env.NVIDIA_FREE_EXAMINER_KEY
+}:paid?{
   HARNESS_PAID_COPPER_TEST:"1",HARNESS_SYNTHETIC_TRACE:"1",HARNESS_WORKFLOW_PROVIDER:"openai-compatible",
   HARNESS_BUILDER_MODEL:"openai/gpt-4.1-mini",HARNESS_EXAMINER_MODEL:"google/gemini-3.1-flash-lite",
   SIMHOURS_MODEL_OPENAI_BASE_URL:"https://openrouter.ai/api/v1",
@@ -36,8 +44,9 @@ const free=paid?{
   OPENROUTER_FREE_EXAMINER_KEY:process.env.OPENROUTER_FREE_EXAMINER_KEY
 }:null
 if(free && !paid){
-  const {freeRouter}=await import("../dist/workflow/portable.js")
-  freeRouter(free)
+  const {freeRouter,nvidiaFree}=await import("../dist/workflow/portable.js")
+  if(nvidia)nvidiaFree(free)
+  else freeRouter(free)
 }
 const pair=process.argv.includes("--ollama")?ollamaEnv():null
 if(pair && (process.argv.includes("--model") || process.argv.includes("--gateway")))throw Error("Choose one model provider")
@@ -366,12 +375,13 @@ try{
       assert.deepEqual(ledger.filter(r=>r.stage==="gate").map(r=>r.outcome),["pass"])
       console.log("PASS saved Copperline draft and independent exam, committed release, ordered writes, deferral and duplicate delivery")
     }else if(free){
-      const calls=ledger.filter(r=>r.harness===(paid?"workflow-gateway":"openrouter-free"))
+      const calls=ledger.filter(r=>r.harness===(paid?"workflow-gateway":free.HARNESS_WORKFLOW_PROVIDER))
       assert.deepEqual([...new Set(calls.map(c=>c.model))],[free.HARNESS_BUILDER_MODEL,free.HARNESS_EXAMINER_MODEL])
       assert.ok(calls.every(c=>(paid?c.costUsd>=0:c.costUsd===0) && c.outcome==="pass" && c.tokensIn>0 && c.tokensOut>0))
       const total=calls.reduce((sum,c)=>sum+c.costUsd,0)
       assert.ok(total<=(paid?0.06:0))
-      console.log("PASS copper with OpenRouter",paid?"paid":"free",calls.length,"calls",total,"USD")
+      if(nvidia)console.log("PASS copper with NVIDIA",calls.length,"calls",calls.every(c=>c.costReported)?"zero provider cost":"provider cost unreported")
+      else console.log("PASS copper with OpenRouter",paid?"paid":"free",calls.length,"calls",total,"USD")
     }else{
       assert.deepEqual(ledger.filter(r=>r.stage==="gate").map(r=>r.outcome),repairTest?["pass"]:["fail","pass"])
       assert.equal(ledger.filter(r=>r.harness==="workflow-gateway" && r.tokensIn===500 && r.tokensOut===200).length,3)
