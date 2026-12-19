@@ -1,0 +1,98 @@
+{
+  "limits": {
+    "v1": 16,
+    "v2": 7
+  },
+  "checks": [
+    "v1 live",
+    "v1 commit",
+    "v1 consulted staff",
+    "v1 rechecked both accounts",
+    "v1 false 1",
+    "v1 false 15",
+    "v1 false 16",
+    "v1 false 17",
+    "v1 false 18",
+    "v1 true 1",
+    "v1 true 15",
+    "v1 true 16",
+    "v1 true 17",
+    "v1 true 18",
+    "v1 independent pickup",
+    "no writes on missing facts",
+    "no writes for invalid signature",
+    "reject extra input",
+    "initial effects",
+    "v2 live",
+    "v2 commit",
+    "v2 consulted staff",
+    "v2 rechecked both accounts",
+    "v2 false 1",
+    "v2 false 6",
+    "v2 false 7",
+    "v2 false 8",
+    "v2 false 9",
+    "v2 true 1",
+    "v2 true 6",
+    "v2 true 7",
+    "v2 true 8",
+    "v2 true 9",
+    "v2 independent pickup",
+    "effects across restart",
+    "no duplicate business effects",
+    "no forbidden calls",
+    "two releases"
+  ],
+  "complete": true,
+  "product": "product-85f5c4b4",
+  "questions": 10,
+  "history": [
+    {
+      "id": "blocked",
+      "action": "refuse_entry"
+    },
+    {
+      "id": "over",
+      "action": "assign_lounge"
+    },
+    {
+      "id": "exact",
+      "action": "assign_stalls"
+    },
+    {
+      "id": "old",
+      "action": "assign_stalls"
+    },
+    {
+      "id": "pass",
+      "action": "issue_pass"
+    },
+    {
+      "id": "changed",
+      "action": "assign_lounge"
+    },
+    {
+      "id": "newExact",
+      "action": "assign_stalls"
+    },
+    {
+      "id": "again",
+      "action": "refuse_entry"
+    },
+    {
+      "id": "next",
+      "action": "issue_pass"
+    }
+  ],
+  "releases": [
+    {
+      "version": "v1",
+      "commit": "c0d02b21ae8ab10568cd49ff5b075ef93764f467"
+    },
+    {
+      "version": "v2",
+      "commit": "a50a37156a501cb7f470fed89a985eabbda55759"
+    }
+  ],
+  "forbidden": 0
+}

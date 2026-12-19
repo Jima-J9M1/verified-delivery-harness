@@ -1,0 +1,83 @@
+{
+  "version": "v1",
+  "routes": [
+    {
+      "event": "party.arrived",
+      "lookup": "read_booking",
+      "rules": [
+        {
+          "priority": 1,
+          "action": "refuse_entry",
+          "deferred": false,
+          "condition": {
+            "field": "cancelled",
+            "op": "=",
+            "value": true
+          }
+        },
+        {
+          "priority": 2,
+          "action": "assign_lounge",
+          "deferred": false,
+          "condition": {
+            "field": "guests",
+            "op": ">",
+            "value": 16
+          }
+        },
+        {
+          "priority": 3,
+          "action": "assign_stalls",
+          "deferred": false
+        }
+      ]
+    },
+    {
+      "event": "ticket.collected",
+      "lookup": "read_pickup",
+      "rules": [
+        {
+          "priority": 1,
+          "action": "issue_pass",
+          "deferred": false
+        }
+      ]
+    }
+  ],
+  "bindings": {
+    "read_booking": {
+      "kind": "read",
+      "ref": "id",
+      "title": "read_booking"
+    },
+    "refuse_entry": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "refuse_entry"
+    },
+    "assign_lounge": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "assign_lounge"
+    },
+    "assign_stalls": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "assign_stalls"
+    },
+    "read_pickup": {
+      "kind": "read",
+      "ref": "id",
+      "title": "read_pickup"
+    },
+    "issue_pass": {
+      "kind": "write",
+      "ref": "id",
+      "key": "idempotency_key",
+      "title": "issue_pass"
+    }
+  }
+}
