@@ -7,11 +7,11 @@ import {z} from "zod"
 import {nightjar,archive,studio,gallery,copper,quay,meridian,spindle,tideway,parcel} from "./scenarios.mjs"
 import {cases,gradeSpindle,gradeTideway} from "./examiner.mjs"
 
-export async function serve(includeModel=false,includeGateway=false,includeParcel=false,includeHarbor=false) {
+export async function serve(includeModel=false,includeGateway=false,includeParcel=false,includeHarbor=false,blind=null) {
   const app=express()
   app.use(express.json())
   const states={}
-  for (const [key,spec] of Object.entries(includeHarbor?{harbor}:{nightjar,archive,studio,quay,meridian,spindle,tideway,...(includeParcel?{parcel}:{}),...(includeGateway?{copper}:{}),...(includeModel?{gallery}:{})})) {
+  for (const [key,spec] of Object.entries(blind?{blind}:includeHarbor?{harbor}:{nightjar,archive,studio,quay,meridian,spindle,tideway,...(includeParcel?{parcel}:{}),...(includeGateway?{copper}:{}),...(includeModel?{gallery}:{})})) {
     const state=states[key]={factory:randomUUID(),app:randomUUID(),revision:"v1",records:{},history:[],
       releases:[],exam:[],questions:0,replays:0,failures:0,forbidden:0}
     const effects=new Map()
@@ -31,10 +31,16 @@ export async function serve(includeModel=false,includeGateway=false,includeParce
       if (factory) {
         tool("view",{order_id:z.string()},()=>({
           request:spec.changes[state.revision]??spec.request,revision:state.revision,
-          arguments:spec.arguments,numeric_field:spec.numeric_field,events:spec.events,personas:spec.people.map(([id,role,q,,can_clarify])=>({id,role,can_clarify,suggested_questions:[q]}))
+          arguments:spec.arguments,numeric_field:spec.numeric_field,events:spec.events,personas:spec.people.map(([id,role,q,,can_clarify])=>({id,role,can_clarify,...(q?{suggested_questions:[q]}:{})}))
         }))
         tool("ask_person",{persona_id:z.string(),question:z.string()},({persona_id,question})=>{
           const p=spec.people.find(([id])=>id===persona_id)
+          if(key==="blind"){
+            if(!p||++state.questions>60||question.length>1400)throw Error("Interview refused")
+            const recheck=/recheck/i.test(question) && /guests/i.test(question)
+            if(!recheck && !/rules|policy|seating|collection/i.test(question))return {reply:"Please ask about our work."}
+            return {reply:p[3](state.revision,recheck)}
+          }
           if(spec.clarify && p?.[4] && question.includes("which source supplies")){
             if(++state.questions>60)throw Error("Question budget exhausted")
             state.clarifications??=[]
