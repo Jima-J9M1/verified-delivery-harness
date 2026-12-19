@@ -137,6 +137,20 @@ export function nvidiaFree(env:NodeJS.ProcessEnv){
 
 export async function chat(role:Role,input:unknown,root:string,runId:string,product:string,moldVersion:string,loopIteration:number,
   env:NodeJS.ProcessEnv=process.env,request:typeof fetch=fetch){
+  const run=()=>chatOnce(role,input,root,runId,product,moldVersion,loopIteration,env,request);
+  try{return await run();}
+  catch(error){
+    if(env.HARNESS_WORKFLOW_PROVIDER!=="nvidia-free" || !(error instanceof Error) ||
+       !/^Workflow gateway request or response failed (?:\(timeout\)|HTTP (?:408|500|502|503|504))$/.test(error.message))
+      throw error;
+    // Each attempt records its own ledger entry. Never retry billing or validation errors.
+    await new Promise(resolve=>setTimeout(resolve,2000));
+    return run();
+  }
+}
+
+async function chatOnce(role:Role,input:unknown,root:string,runId:string,product:string,moldVersion:string,loopIteration:number,
+  env:NodeJS.ProcessEnv,request:typeof fetch){
   const nvidia=env.HARNESS_WORKFLOW_PROVIDER==="nvidia-free";
   if(nvidia && (!["copper","harbor","blind"].includes(runId) || env.HARNESS_SYNTHETIC_TRACE!=="1" || env.SIMHOURS_BUDGET_USD!=="0"))
     throw Error("NVIDIA adapter restricted to synthetic test runs");
@@ -209,7 +223,7 @@ export async function chat(role:Role,input:unknown,root:string,runId:string,prod
   const controller=new AbortController();
   let timeout:NodeJS.Timeout|undefined;
   const deadline=new Promise<never>((_,reject)=>{
-    timeout=setTimeout(()=>{reject(Error("Gateway deadline"));controller.abort();},free?60000:45000);
+    timeout=setTimeout(()=>{reject(Error("Gateway deadline"));controller.abort();},nvidia && role==="examiner"?90000:free?60000:45000);
   });
   try{
     const response=await Promise.race([deadline,request(url,{method:"POST",body,redirect:"error",signal:controller.signal,

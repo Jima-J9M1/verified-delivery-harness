@@ -498,7 +498,14 @@ test("NVIDIA synthetic test isolates keys, pins the endpoint and blocks mismatch
     await assert.rejects(chat("builder",{},root,"copper","p","v1",1,{...env,NVIDIA_FREE_EXAMINER_KEY:"nvapi-first"},mock));
     assert.deepEqual(seen,["Bearer nvapi-first","Bearer nvapi-second"]);
     for(mode of ["wrong","charge"])await assert.rejects(chat("builder",{},root,"copper","p","v1",1,env,mock));
+    assert.equal(seen.length,4);
+    mode="pass";
+    let attempts=0;
+    await chat("examiner",{},root,"blind","p","v1",2,env,async(url,init)=>
+      ++attempts===1?new Response(null,{status:503}):mock(url,init));
+    assert.equal(attempts,2);
     const log=readFileSync(join(root,"ledger","p.jsonl"),"utf8");
+    assert.deepEqual(log.trim().split("\n").slice(-2).map(line=>JSON.parse(line).outcome),["error","pass"]);
     assert.doesNotMatch(log,/nvapi-/);
     assert.match(log,/"costReported":false/);
   }finally{rmSync(root,{recursive:true,force:true})}
