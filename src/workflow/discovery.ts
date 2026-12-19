@@ -47,7 +47,7 @@ import { z } from "zod";
 export const interviewPrompt = [
   "Interview staff to discover the current operating policy. Output only JSON",
   '{"ready":false,"questions":[{"person":"staff ID","question":"specific question"}]}.',
-  "Initially ask every person one tailored question about their own events and responsibilities.",
+  "Ask ONLY the people in unasked. Include every unasked ID once, with a tailored question about their own events and responsibilities.",
   "Discover exact lookup IDs, fields, exceptions, ordered writes, pending states, callback prerequisites and both approval outcomes.",
   "Compare current answers for conflicting instructions, stale or uncertain advice and ambiguous terms.",
   "Ask each conflicting source to verify the disputed action against current authority. Name the disputed topic and alternatives.",
@@ -77,7 +77,8 @@ export async function adaptiveInterviews(people:{id:string;role:string}[],
   ask:(index:number,question:string,followup:boolean)=>Promise<string>){
   const answers=new Map<string,string>();
   const seen=new Set<string>();
-  for(let round=1;round<=5;round++){
+  const maxRounds=Math.min(61,people.length+5);
+  for(let round=1;round<=maxRounds;round++){
     const current=Array.from(answers,([person,reply])=>({person,reply}));
     const {ready,questions}=roundSchema.parse(await generate(current,round));
     if(ready){
@@ -86,9 +87,8 @@ export async function adaptiveInterviews(people:{id:string;role:string}[],
         throw Error("Unconfirmed staff policy");
       return people.map(p=>answers.get(p.id)!);
     }
-    if(!questions.length || round===5 || seen.size+questions.length>60 ||
-      new Set(questions.map(q=>q.person)).size!==questions.length ||
-      (round===1 && questions.length!==people.length))throw Error("Incomplete interview round");
+    if(!questions.length || round===maxRounds || seen.size+questions.length>60 ||
+      new Set(questions.map(q=>q.person)).size!==questions.length)throw Error("Incomplete interview round");
     for(const {person,question} of questions){
       const index=people.findIndex(p=>p.id===person);
       const key=JSON.stringify([person,question.toLowerCase()]);

@@ -569,3 +569,13 @@ test("adaptive interviews reject premature certainty and replace stale advice",a
   assert.deepEqual(await adaptiveInterviews(staff,async (_,r)=>[question("Rules?"),question("Confirm consent?"),done][r-1],ask),["Hold for consent."]);
   await assert.rejects(adaptiveInterviews(staff,async ()=>question("Rules?"),ask),/repeated/);
 });
+
+test("sequential questions still require every role before acceptance",async()=>{
+  const people=[{id:"a",role:"lead"},{id:"b",role:"reviewer"}];
+  const question=(person:string)=>({ready:false,questions:[{person,question:"Which actions?"}]});
+  const done={ready:true,questions:[]};
+  const ask=async (i:number)=>["Wait for review","Approve or decline"][i]!;
+  await assert.rejects(adaptiveInterviews(people,async (_,r)=>r===1?question("a"):done,ask),/Unconfirmed/);
+  assert.deepEqual(await adaptiveInterviews(people,async (_,r)=>[question("a"),question("b"),done][r-1],ask),
+    ["Wait for review","Approve or decline"]);
+});
