@@ -15,5 +15,5 @@ for(const [role,alias] of [["BUILDER","NVIDIA_FREE_FREE_API"],["EXAMINER","NVIDE
   const model="NVIDIA_"+role+"_MODEL"
   if(process.env[model]||file[model])env[model]=process.env[model]??file[model]
 }
-const result=spawnSync(process.execPath,["worlds/run.mjs",process.argv[2]==="--canopy"?"--canopy-nvidia":process.argv[2]==="--blind"?"--blind-nvidia":process.argv[2]==="--harbor"?"--harbor-nvidia":"--nvidia-free"],{env,stdio:"inherit"})
+const result=spawnSync(process.execPath,["worlds/run.mjs",process.argv[2]==="--moonrise"?"--moonrise-nvidia":process.argv[2]==="--canopy"?"--canopy-nvidia":process.argv[2]==="--blind"?"--blind-nvidia":process.argv[2]==="--harbor"?"--harbor-nvidia":"--nvidia-free"],{env,stdio:"inherit"})
 process.exitCode=result.status??1

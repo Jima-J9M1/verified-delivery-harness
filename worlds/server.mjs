@@ -102,7 +102,7 @@ export async function serve(includeModel=false,includeGateway=false,includeParce
           authorize()
           if(key==="quay" || key==="meridian")(state.lookups??=[]).push([name,id])
           if (!Object.hasOwn(entities,id)) return {status:"error",response:{error:"missing"}}
-          return {status:"ok",response:entities[id]}
+          return {status:"ok",response:spec.observe?.(state,name,id,entities[id])??entities[id]}
         },{readOnlyHint:true})
       }
       for (const name of spec.actions) {
