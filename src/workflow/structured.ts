@@ -65,7 +65,23 @@ function canonicalDraft(input:unknown){
   return workflowDraft.parse(candidate.data);
 }
 
-export function compileDraft(input:unknown){
+// Only infer a missing qualifier from a staff condition explicitly scoped
+// to the requested event. Never guess by tool order or from customer data.
+export function evidenceField(field:string,reads:string[],event:string,replies:string[]){
+  if(reads.length<2 || field.includes("."))return field;
+  const sources=new Set<string>();
+  for(const reply of replies){
+    if(!reply.startsWith("For "+event+" "))continue;
+    const section=reply.split(/\s+For [\w.]+ /)[0];
+    for(const match of section.matchAll(/\b[Ii]f (\w+)\.(\w+) (?:is |exceeds |[<>=])/g)){
+      if(match[2]===field)sources.add(match[1]);
+    }
+  }
+  const [source]=sources;
+  return sources.size===1 && reads.includes(source)?source+"."+field:field;
+}
+
+export function compileDraft(input:unknown,replies:string[]=[]){
   const {routes}=canonicalDraft(input);
   const lines:string[]=[];
   for(const route of routes){
@@ -74,7 +90,7 @@ export function compileDraft(input:unknown){
     for(const [i,{condition:c,actions,deferred}] of rules.entries()){
       if((i===rules.length-1)!==(c===null))throw Error("Only the last rule must have condition null for "+event);
       if(c && typeof c.value==="boolean" && c.operator!=="=")throw Error("Boolean conditions require equality");
-      const test=c?"if "+canonicalField(c.field,reads)+" "+c.operator+" "+c.value:"otherwise";
+      const test=c?"if "+canonicalField(evidenceField(c.field,reads,event,replies),reads)+" "+c.operator+" "+c.value:"otherwise";
       lines.push(event+" "+(i+1)+": "+test+" then "+(deferred?"defer ":"do ")+actions.join(" then ")+".");
     }
   }

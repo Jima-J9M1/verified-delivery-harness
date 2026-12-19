@@ -654,3 +654,15 @@ test("single-source examiner names require an exact lookup and evidence adds num
     assert.throws(()=>validateExam({cases:[{...row,facts}]},tools));
   assert.deepEqual(missingExamInputs(parsed,["n is less than 7"]).map(x=>x.facts.n),[6,8]);
 });
+
+test("join qualification requires one explicit staff condition for this event",()=>{
+  const draft={routes:[{event:"sample.event",reads:["lookup","second"],after:null,rules:[
+    {condition:{field:"ready",operator:"=",value:true},actions:["allow"],deferred:false},
+    {condition:null,actions:["block"],deferred:false}]}]};
+  const compileWith=(...evidence:string[])=>joined(...compileDraft(draft,evidence));
+  const statement="For sample.event after checking input, if second.ready is true allow.";
+  assert.equal(compileWith(statement).routes[0].rules[0].condition?.field,"second.ready");
+  assert.throws(()=>compileWith(statement,statement.replace("second","lookup")),/fact source/);
+  for(const line of [statement.replace("sample","other"),statement.replace("second","unknown"),"For sample.event use second.ready."])
+    assert.throws(()=>compileWith(line),/fact source/);
+});

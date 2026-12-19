@@ -21,7 +21,7 @@ const checks=z.object({cases:z.array(z.object({
 
 export function portablePlan(output:unknown,replies:string[],catalog:Catalog,events:Record<string,string>,version:string,contracts?:Record<string,Arguments>){
   if (!Object.keys(events).length) throw Error("Missing event contract");
-  const plan=interviewPlan(compileDraft(output),catalog,version,events,contracts);
+  const plan=interviewPlan(compileDraft(output,replies),catalog,version,events,contracts);
   for(const route of plan.routes) for(const {condition:c} of route.rules){
     if(!c) continue;
     const supported=replies.some(reply=>reply.split(/[^\w]+/).includes(c.field.split(".").at(-1)!) &&
