@@ -137,7 +137,7 @@ export function nvidiaFree(env:NodeJS.ProcessEnv){
 export async function chat(role:Role,input:unknown,root:string,runId:string,product:string,moldVersion:string,loopIteration:number,
   env:NodeJS.ProcessEnv=process.env,request:typeof fetch=fetch){
   const nvidia=env.HARNESS_WORKFLOW_PROVIDER==="nvidia-free";
-  if(nvidia && (!["copper","harbor"].includes(runId) || env.HARNESS_SYNTHETIC_TRACE!=="1" || env.SIMHOURS_BUDGET_USD!=="0"))
+  if(nvidia && (!["copper","harbor","blind"].includes(runId) || env.HARNESS_SYNTHETIC_TRACE!=="1" || env.SIMHOURS_BUDGET_USD!=="0"))
     throw Error("NVIDIA adapter restricted to synthetic test runs");
   const free=nvidia?nvidiaFree(env):env.HARNESS_WORKFLOW_PROVIDER==="openrouter-free"?freeRouter(env):undefined;
   const key=free?free.keys[role]:env.SIMHOURS_MODEL_API_KEY;

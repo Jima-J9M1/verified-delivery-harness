@@ -1,3 +1,4 @@
+import {openingQuestion,reconcileInterviews} from "./discovery.js";
 import { compilerMessage, DraftRejected, MalformedDraft, recordDraft } from "./structured.js";
 import { ollamaPair } from "./ollama.js";
 import { verifyWorkflowCommit } from "./commitGate.js";
@@ -21,7 +22,7 @@ const briefSchema=z.object({
   arguments:z.record(z.string(),z.record(z.string(),z.record(z.string(),z.string()))).optional(),
   numeric_field:z.string().regex(/^[A-Za-z_]\w*$/).optional(),
   events:z.record(z.string(),z.string().regex(/^[\w.]+$/)).default({}),
-  personas:z.array(z.object({id:z.string(),role:z.string(),can_clarify:z.boolean().optional(),suggested_questions:z.array(z.string()).min(1)})).min(1)
+  personas:z.array(z.object({id:z.string(),role:z.string(),can_clarify:z.boolean().optional(),suggested_questions:z.array(z.string().trim().min(1)).default([])})).min(1)
 });
 const probes=z.array(z.object({id:z.string(),event:z.string(),facts:z.record(z.string(),z.unknown()),
   payload:z.record(z.string().regex(/^[A-Za-z_]\w*$/),z.string().trim().min(1).max(160)).optional()})).min(1);
@@ -100,7 +101,12 @@ export async function buildWorkflow(order:OrderRecord, orders:OrderStore, root:s
     for (const [name,b] of catalog) {
       if (JSON.stringify(appTools.get(name))!==JSON.stringify(b)) catalog.delete(name);
     }
-    const questions=brief.personas.flatMap(person=>person.suggested_questions.map(question=>({person,question})));
+    const discover=brief.personas.some(person=>!person.suggested_questions.length);
+    const questions=brief.personas.flatMap(person=>{
+      const prompts=person.suggested_questions.length?person.suggested_questions:
+        [openingQuestion(person.role,Object.values(brief.events),[...catalog.keys()])];
+      return prompts.map(question=>({person,question}));
+    });
     let spent=0;
     await mkdir(join(root,"conversations"),{recursive:true});
     async function interview(index:number,clarify=false,custom?:string) {
@@ -115,6 +121,10 @@ export async function buildWorkflow(order:OrderRecord, orders:OrderStore, root:s
     }
     const replies:string[]=[];
     for (const i of questions.keys()) replies.push(await interview(i));
+    if(discover){
+      const verified=await reconcileInterviews(replies,(i,q)=>interview(i,true,q));
+      replies.splice(0,replies.length,...verified);
+    }
     const local = !advertised.has("practice_cases") && !advertised.has("practice_grade");
     const provider=process.env.HARNESS_WORKFLOW_PROVIDER;
     const pair=local && provider==="ollama"

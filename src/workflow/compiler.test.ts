@@ -532,3 +532,20 @@ test("supplemental exams cross facts without exposing expected actions or mixing
   assert.deepEqual(missingExamInputs({cases:[...cases,...extra.map(x=>make(x.facts))]}),[]);
   assert.throws(()=>missingExamInputs({cases:[{...cases[0],facts:{note:"untrusted"}}]}));
 });
+
+import {openingQuestion,reconcileInterviews} from "./discovery.js";
+test("unsuggested interviews reconcile conflicting limits and drop superseded evidence",async()=>{
+  const q=openingQuestion("Bookings",["request.created"],["read_record"]);
+  for(const text of ["Bookings","request.created","read_record","equality"])assert.ok(q.includes(text));
+  const asked:number[]=[];
+  const verified=await reconcileInterviews(["age is at least 7","age > 7","other rule"],async(i,prompt)=>{
+    assert.match(prompt,/age/);
+    asked.push(i);
+    return "age >= 8";
+  });
+  assert.deepEqual(asked,[0,1]);
+  assert.deepEqual(verified,["age >= 8","other rule"]);
+  await assert.rejects(reconcileInterviews(["age >= 7","age > 7"],async i=>i?"age > 7":"age >= 7"),/Unresolved/);
+  await assert.rejects(reconcileInterviews(["age >= 7","age > 7"],async()=>"Unsure"),/Unresolved/);
+  assert.equal((await reconcileInterviews(["age is at most 7","age <= 7"],async()=>assert.fail())).length,2);
+});
