@@ -1,0 +1,70 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.57kB 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:22-slim
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context:
+#3 transferring context: 139B done
+#3 DONE 0.0s
+
+#4 [builder 1/7] FROM docker.io/library/node:22-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070
+#4 resolve docker.io/library/node:22-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 21.41kB 0.0s done
+#5 DONE 0.0s
+
+#6 [builder 2/7] WORKDIR /app
+#6 CACHED
+
+#7 [builder 3/7] COPY package.json package-lock.json ./
+#7 CACHED
+
+#8 [builder 4/7] RUN npm ci
+#8 CACHED
+
+#9 [builder 5/7] COPY tsconfig.json ./
+#9 CACHED
+
+#10 [builder 6/7] COPY src ./src
+#10 DONE 0.1s
+
+#11 [builder 7/7] RUN npm run build
+#11 0.751 
+#11 0.751 > verified-delivery-harness@1.0.0 build
+#11 0.751 > tsc -p .
+#11 0.751 
+#11 DONE 3.5s
+
+#12 [runtime 3/8] RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+#12 CACHED
+
+#13 [runtime 4/8] COPY package.json package-lock.json ./
+#13 CACHED
+
+#14 [runtime 5/8] RUN npm ci --omit=dev
+#14 CACHED
+
+#15 [runtime 6/8] COPY --from=builder /app/dist ./dist
+#15 DONE 0.0s
+
+#16 [runtime 7/8] COPY configs ./configs
+#16 DONE 0.0s
+
+#17 [runtime 8/8] COPY vendor ./vendor
+#17 DONE 0.0s
+
+#18 exporting to image
+#18 exporting layers 0.1s done
+#18 exporting manifest sha256:4d9071fe79bfd7c975a62547ef602380347636e7e67a0194ac57c2018e077955 done
+#18 exporting config sha256:13ff79144821046e34e06dbed7eef5a6fe334cbdf27e26a89d11551770a9714b 0.0s done
+#18 exporting attestation manifest sha256:49bd979b08b5b61da97bfb9b943b0960372d03ff51d00fc51d50ce2af192f9ed done
+#18 exporting manifest list sha256:f049b9337854abd2df9a449ff9e9cbd5fe63e8e55c9591c940867e43d31455a9 done
+#18 naming to docker.io/library/workflow10-harness:submission-check done
+#18 DONE 0.1s

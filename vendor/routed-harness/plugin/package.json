@@ -1,0 +1,10 @@
+{
+  "name": "routed-harness",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Pi plugin that picks the model and effort for each call, prices each switch against the warm cache, and explains itself (/route, receipt, /route off).",
+  "type": "module",
+  "pi": { "extensions": ["src/index.ts"] },
+  "scripts": { "test": "ROUTER=optimized node --test \"test/*.test.ts\"" },
+  "engines": { "node": ">=22.19" }
+}

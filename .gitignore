@@ -1,0 +1,10 @@
+node_modules/
+dist/
+data/
+*.log
+
+.env*
+live-data/
+live-data-tunnel/
+audit/*/data/
+audit/*/remote.git/

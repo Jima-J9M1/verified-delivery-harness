@@ -1,0 +1,38 @@
+# Routing policy: the rules people agreed on. Read POLICY.md for the reason behind each rule.
+# The engine never reads this file. The router applies these rules AFTER the engine's suggestion.
+# Change a value here, bump the version, and the next run uses it. No code change needed.
+version: 0.3.0
+
+# Floors: work on these paths never runs below this tier. Paths come from the files the agent
+# touches or that the task names. Task wording ("this is trivial") cannot lower a floor.
+floors:
+  - path: payments/
+    min: middle
+  - path: auth/
+    min: middle
+
+# Switching rules
+switching:
+  min_calls_between_switches: 4   # stops flip-flopping between models, unless the cache is already cold
+  effort_grace_calls: 2           # after raising effort, this many more failing calls before switching up
+  extra_thinking_tokens: 3000     # assumed extra output when effort goes to high (used to price it)
+
+# Latency target: what "fast enough" means. Reported for every run (RESULTS.md); the router does not
+# trade pass rate for speed, so it is a target to check against, not a rule that changes a decision.
+latency:
+  target_call_p90_sec: 10         # 90% of model calls should answer within this many seconds
+  target_task_sec: 900            # median agent time per task
+
+# Sub-tasks: the second routing level. The agent can hand a self-contained piece of work to a fresh
+# context (a child Pi) with a written spec. The cache is cold there anyway, so the model is chosen
+# for the spec alone: engine suggestion, then the floors above, then the guard below.
+subtasks:
+  enabled: true
+  max_per_task: 4                 # at most this many sub-tasks per task
+  timeout_sec: 600                # a sub-task that runs longer is stopped and reported as failed
+
+# Guardrails: the last check before any change
+guard:
+  budget_per_task_usd: 2.0        # at list prices; above it, no step UP in model or effort
+  allowed_models: all             # "all" = every model in models.yaml, or a list of model ids
+  failsafe_model: tier:strong     # used if the router fails; config A's model, never the cheapest

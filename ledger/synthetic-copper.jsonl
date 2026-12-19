@@ -1,0 +1,1 @@
+{"runId":"copper","product":"product-b89678ae","moldVersion":"v1","loopIteration":1,"harness":"workflow-gateway","model":"openai/gpt-4.1-mini","stage":"plan","tokensIn":661,"tokensOut":103,"costUsd":0.0004292,"startedAt":"2026-12-19T16:56:33.502Z","endedAt":"2026-12-19T16:56:35.859Z","outcome":"pass"}

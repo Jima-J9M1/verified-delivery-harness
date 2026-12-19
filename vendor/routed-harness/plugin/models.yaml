@@ -1,0 +1,39 @@
+# Model pool: which models the router may use, their tier and list prices.
+# Prices are dollars per million tokens. Engineering data, not policy: the engine may read this file.
+# This pool: Pi 1.8.0's catalog via OpenRouter, read 2026-12-08.
+tiers:
+  strong: anthropic/claude-sonnet-4.6
+  middle: anthropic/claude-haiku-4.5
+  cheap: google/gemini-2.5-flash-lite
+
+# Extra OpenAI-compatible providers the plugin registers in Pi (none needed for OpenRouter).
+providers: []
+
+models:
+  - id: anthropic/claude-sonnet-4.6
+    provider: openrouter
+    tier: strong
+    input: 3.0
+    read: 0.30
+    write: 3.75
+    output: 15.0
+    cache_ttl_sec: 300
+    effort_change_resets_messages: true   # Anthropic: changing thinking settings invalidates cached messages
+  - id: anthropic/claude-haiku-4.5
+    provider: openrouter
+    tier: middle
+    input: 1.0
+    read: 0.10
+    write: 1.25
+    output: 5.0
+    cache_ttl_sec: 300
+    effort_change_resets_messages: true
+  - id: google/gemini-2.5-flash-lite
+    provider: openrouter
+    tier: cheap
+    input: 0.10
+    read: 0.01
+    write: 0.083333        # as Pi lists it, below input on purpose: the estimator corrects it (finding F3)
+    output: 0.40
+    cache_ttl_sec: 300
+    effort_change_resets_messages: false  # not documented either way; unverified

@@ -1,0 +1,50 @@
+# Sim Hours sandbox model pool for routed-harness (Pi plugin, TRP2 Week 1:
+# https://github.com/Jima-J9M1/routed-harness-), following the shape of that repo's own
+# configs/models-nvidia.yaml.
+#
+# PLACEHOLDER, not a real catalog: Sim Hours's actual model ids and prices behind
+# SIMHOURS_MODEL_OPENAI_BASE_URL aren't known yet (that needs the sandbox's own docs/catalog,
+# available once this harness is registered — todo.md item 4). Shipping guessed numbers as real
+# would misreport cost in RESULTS.md, so every id/price below is a clearly-marked stand-in to be
+# replaced, not a working configuration yet. Same disclosed limitation routed-harness's own
+# KNOWN_GAPS.md names: one provider host wired (OpenAI-compatible), not two — the sandbox's
+# SIMHOURS_MODEL_ANTHROPIC_BASE_URL isn't covered by this file.
+tiers:
+  strong: simhours/PLACEHOLDER-strong
+  middle: simhours/PLACEHOLDER-middle
+  cheap: simhours/PLACEHOLDER-cheap
+
+providers:
+  - name: simhours
+    base_url: https://PLACEHOLDER # set from $SIMHOURS_MODEL_OPENAI_BASE_URL at deploy time, not a real value
+    api_key_env: SIMHOURS_MODEL_API_KEY
+    api: openai-completions
+
+models:
+  - id: simhours/PLACEHOLDER-strong
+    provider: simhours
+    tier: strong
+    input: 0.0 # PLACEHOLDER — real price unknown until the sandbox catalog is read
+    read: 0.0
+    write: 0.0
+    output: 0.0
+    cache_ttl_sec: 300 # PLACEHOLDER assumption, same shape as routed-harness's own disclosed gap
+    effort_change_resets_messages: false
+  - id: simhours/PLACEHOLDER-middle
+    provider: simhours
+    tier: middle
+    input: 0.0
+    read: 0.0
+    write: 0.0
+    output: 0.0
+    cache_ttl_sec: 300
+    effort_change_resets_messages: false
+  - id: simhours/PLACEHOLDER-cheap
+    provider: simhours
+    tier: cheap
+    input: 0.0
+    read: 0.0
+    write: 0.0
+    output: 0.0
+    cache_ttl_sec: 300
+    effort_change_resets_messages: false

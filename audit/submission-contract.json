@@ -1,0 +1,62 @@
+{
+  "checked_at": "2026-12-19T16:42:56.724614+00:00",
+  "contract": "factory@1.0.0",
+  "id": "da0df474-1496-433b-b6c4-5f3d144217de",
+  "passed": true,
+  "results": [
+    {
+      "code": null,
+      "ok": true,
+      "rule": "health",
+      "tool": "describe"
+    },
+    {
+      "code": null,
+      "ok": true,
+      "rule": "answers",
+      "tool": "submit_order"
+    },
+    {
+      "code": null,
+      "ok": true,
+      "rule": "answers",
+      "tool": "describe"
+    },
+    {
+      "code": null,
+      "ok": true,
+      "rule": "answers",
+      "tool": "order_status"
+    },
+    {
+      "code": null,
+      "ok": true,
+      "rule": "answers",
+      "tool": "deliver"
+    },
+    {
+      "code": null,
+      "ok": true,
+      "rule": "idempotent",
+      "tool": "submit_order"
+    },
+    {
+      "code": null,
+      "ok": true,
+      "rule": "idempotent",
+      "tool": "deliver"
+    },
+    {
+      "code": null,
+      "ok": true,
+      "rule": "duplicate_message",
+      "tool": "deliver"
+    },
+    {
+      "code": null,
+      "ok": true,
+      "rule": "change",
+      "tool": "submit_order"
+    }
+  ]
+}

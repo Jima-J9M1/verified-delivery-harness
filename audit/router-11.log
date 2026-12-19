@@ -1,0 +1,43 @@
+audit/worlds-o2R4zT
+Configured models [ 'nvidia/nemotron-3.5-super-vl:free', 'recursive/flint-v1.1:free' ]
+nightjar-v1 live Serving v1
+nightjar-bad failed Policy gate failed: external-examiner
+nightjar-v2 live Activated v2
+archive-v1 live Serving v1
+studio-v1 live Serving v1
+PASS studio repair, dynamic argument names, restart after partial write, changed facts
+quay-v1 live Serving v1
+quay-bad failed Incompatible continuation change
+quay-v2 live Activated v2
+PASS quay joined reads, signed approvals, old and new policies across restart
+archive-v1 live Serving v1
+PASS meridian mapped inputs, frozen body, cross-run restart and late delivery
+spindle-v1 live Serving v1
+spindle-ambiguous failed Missing or ambiguous source for body
+spindle-wrong failed Policy gate failed: external-examiner
+PASS spindle inferred arguments, ambiguity blocked, incorrect source rejected, v1 retained
+tideway-v1 live Serving v1
+tideway-unsure failed Unverified clarification for announce.body
+tideway-disagree failed Conflicting clarifications for announce.body
+tideway-misled failed Policy gate failed: external-examiner
+PASS tideway schema labels, clarification, uncertainty, mistaken answer blocked, restart
+copper-v1 failed Workflow gateway request or response failed (incomplete)
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Workflow gateway request or response failed (incomplete)
+
+'failed' !== 'live'
+
+    at file://[harness]/worlds/run.mjs:309:12
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 'failed',
+  expected: 'live',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v25.2.1
