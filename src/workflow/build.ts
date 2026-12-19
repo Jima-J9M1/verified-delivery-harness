@@ -1,4 +1,4 @@
-import {adaptiveInterviews,openingQuestion,reconcileInterviews} from "./discovery.js";
+import {adaptiveInterviews,roundSchema,openingQuestion,reconcileInterviews} from "./discovery.js";
 import { compilerMessage, DraftRejected, MalformedDraft, recordDraft } from "./structured.js";
 import { ollamaPair } from "./ollama.js";
 import { verifyWorkflowCommit } from "./commitGate.js";
@@ -128,13 +128,13 @@ export async function buildWorkflow(order:OrderRecord, orders:OrderStore, root:s
         const query=(retry:boolean)=>chat("builder",{
           interviewRound:round,unasked:staff.filter(p=>!current.some(a=>a.person===p.id)).map(p=>p.id),request:brief.request,staff,current,eventIds:Object.values(brief.events),
           operations:[...catalog.keys()],...(retry?{formatReminder:"One short question per person. Return only the required JSON."}:{})
-        },root,order.run_id,product,brief.revision,(retry?200:100)+round);
+        },root,order.run_id,product,brief.revision,(retry?200:100)+round).then(result=>roundSchema.parse(result));
         try{return await query(false);}
         catch(error){
-          if(!(error instanceof MalformedDraft))throw error;
+          if(!(error instanceof MalformedDraft || error instanceof z.ZodError))throw error;
           try{return await query(true);}
           catch(second){
-            if(second instanceof MalformedDraft)throw Error("Incomplete interview JSON after retry");
+            if(second instanceof MalformedDraft || second instanceof z.ZodError)throw Error("Invalid interview JSON after retry");
             throw second;
           }
         }

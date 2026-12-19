@@ -49,11 +49,7 @@ export const interviewPrompt = [
   '{"ready":false,"questions":[{"person":"staff ID","question":"specific question"}]}.',
   "Ask ONLY the people in unasked. Include every unasked ID once, with a tailored question about their own events and responsibilities.",
   "Discover exact lookup IDs, fields, exceptions, ordered writes, pending states, callback prerequisites and both approval outcomes.",
-  "Compare current answers for conflicting instructions, stale or uncertain advice and ambiguous terms.",
-  "Ask each conflicting source to verify the disputed action against current authority. Name the disputed topic and alternatives.",
-  "Follow referrals. Each follow-up must request a full replacement statement of their current rules.",
-  'Only when all conflicts are resolved and every event is covered return {"ready":true,"questions":[]}.',
-  "Never invent answers. Ask at most one question per person in a round."
+  "Put the whole question in the question field. No other keys. Keep it short."
 ].join(" ");
 
 export const reviewPrompt = [
@@ -67,7 +63,7 @@ export const reviewPrompt = [
 ].join(" ");
 
 const uncertain=/\b(unsure|uncertain|not sure|cannot confirm|don't know|outdated|might be|i think)\b/i;
-const roundSchema=z.object({
+export const roundSchema=z.object({
   ready:z.boolean(),
   questions:z.array(z.object({person:z.string(),question:z.string().trim().min(5).max(1400)}).strict()).max(60)
 }).strict();
