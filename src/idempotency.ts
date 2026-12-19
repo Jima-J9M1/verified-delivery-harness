@@ -8,11 +8,9 @@
  *   delivery:{request_id} — guards deliver
  *   derived:{...}         — guards an event without its own id (e.g. approval.decided)
  *
- * Backed by a single JSON file. That's enough to be durable across restarts at this stage of
- * the build; nothing here assumes the file format, so swapping it for a real database later
- * doesn't change the interface any caller depends on.
+ * Runtime uses SQLite. Legacy file callers remain supported.
  */
-
+import type { RuntimeStore } from "./storage.js";
 import { readFileSync, writeFileSync, existsSync, renameSync } from "node:fs";
 import { dirname } from "node:path";
 import { mkdirSync } from "node:fs";
@@ -29,9 +27,10 @@ export class IdempotencyStore {
   // "nothing stored yet" and both run the side effect.
   private readonly locks = new Map<string, Promise<unknown>>();
 
-  constructor(filePath: string) {
+  constructor(filePath: string, private readonly runtime?:RuntimeStore) {
     this.filePath = filePath;
-    this.load();
+    if(runtime)runtime.importOnce("results",filePath);
+    else this.load();
   }
 
   private load(): void {
@@ -53,8 +52,12 @@ export class IdempotencyStore {
     renameSync(tmpPath, this.filePath);
   }
 
+  private read(key:string) {
+    return this.runtime ? this.runtime.get<StoredRow>("results",key) : this.rows.get(key);
+  }
+
   peek<T>(key: string): T | undefined {
-    return this.rows.get(key)?.result as T | undefined;
+    return this.read(key)?.result as T | undefined;
   }
 
   /**
@@ -64,7 +67,7 @@ export class IdempotencyStore {
    * of re-acting.
    */
   async getOrCompute<T>(key: string, compute: () => Promise<T>, cache: (result: T) => boolean = () => true): Promise<T> {
-    const existing = this.rows.get(key);
+    const existing = this.read(key);
     if (existing) return existing.result as T;
 
     const inFlight = this.locks.get(key);
@@ -73,8 +76,12 @@ export class IdempotencyStore {
     const promise = (async () => {
       const result = await compute();
       if (!cache(result)) return result;
-      this.rows.set(key, { storedAt: new Date().toISOString(), result });
-      this.persist();
+      const row={storedAt:new Date().toISOString(),result};
+      if(this.runtime)this.runtime.put("results",key,row);
+      else {
+        this.rows.set(key,row);
+        try{this.persist();}catch(error){this.rows.delete(key);throw error;}
+      }
       return result;
     })();
 

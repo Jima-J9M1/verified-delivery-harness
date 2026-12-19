@@ -1,5 +1,7 @@
 # Verified delivery harness — front door
 
+**Reliability branch** · Read the [migration, test results and limitations](audit/P0-RELIABILITY.md) before launching. Use a current Node 22 LTS patch or newer with built-in SQLite. This branch has no Swan score.
+
 **Larkspur Pantry scored 97 (High)** on 19 December. The [graded run report](audit/LARKSPUR-RUN.md) covers both releases, operator assistance and a missing local ticket record.
 
 **Paid retest**  The [Copperline report](audit/COPPER-RETEST.md) covers the single-source compiler fix and a successful local replay of saved builder and examiner responses.

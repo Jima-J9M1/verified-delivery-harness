@@ -1,3 +1,4 @@
+import { RuntimeStore } from "./storage.js";
 /**
  * Entrypoint: reads configuration from the environment and starts the front door on $PORT.
  * See README.md for the required environment variables.
@@ -52,8 +53,9 @@ const registrationSecrets = relayOnly ? [] : requireEnv("SIMHOURS_REGISTRATION_S
   .filter(Boolean);
 const dataDir = process.env.HARNESS_DATA_DIR ?? process.env.SIMHOURS_WORKDIR ?? "./data";
 
-const idempotency = new IdempotencyStore(`${dataDir}/idempotency-store.json`);
-const orders = new OrderStore(`${dataDir}/orders.json`);
+const runtime = new RuntimeStore(dataDir);
+const idempotency = new IdempotencyStore(`${dataDir}/idempotency-store.json`,runtime);
+const orders = new OrderStore(`${dataDir}/orders.json`,undefined,undefined,runtime);
 
 // dist/index.js sits directly under the project root (vendor/, configs/, node_modules/ all
 // live one level up from where this compiled file runs) — see tsconfig.json's outDir.
@@ -148,7 +150,7 @@ const pipelineConfig: PipelineConfig = {
 // "pause-and-resumable" principle in published harness-engineering writeups.
 if(process.env.HARNESS_SHIFT==="1"){
   for(const o of orders.all())if(o.kind==="new_product" && o.stage==="shift" && o.workflow)
-    await (await import("./workflow/shift.js")).restoreShift(o,dataDir);
+    await (await import("./workflow/shift.js")).restoreShift(o,dataDir,runtime);
 }
 const resumed = resumeStrandedOrders(orders, pipelineConfig);
 if (resumed.length > 0) {
@@ -187,37 +189,34 @@ if (relayKey) {
   void (async () => {
     const relayServer = buildFrontDoorServer(frontDoorConfig, idempotency, orders, pipelineConfig);
     const dispatch = await buildInProcessDispatcher(relayServer);
-    let backoffMs = 1000;
-    for (;;) {
-      try {
-        // Two independent connections, not two polls sharing one: tried sharing a single
-        // connection first and it made things worse (2026-12-16 live contract check — one
-        // shared session serialized the two concurrent inboxNext calls, so describe/order_status
-        // started missing their own deadlines). Each connection is its own MCP client/transport,
-        // so the two long-polls never contend for the same session.
-        const [connA, connB] = await Promise.all([
-          createRealRelayConnection({ relayUrl, relayKey }),
-          createRealRelayConnection({ relayUrl, relayKey }),
-        ]);
-        console.log(`Relay transport connected to ${relayUrl} (2 independent pollers)`);
-        const loopOpts = {
-          waitS: process.env.HARNESS_SHIFT === "1" ? 2 : 5,
-          onItem: (item: { kind: string; tool?: string; type?: string; message_id: string }) =>
-            console.log(`[relay] ${item.kind} ${item.tool ?? item.type ?? ""} (${item.message_id})`),
-          onError: (error: unknown, item?: { message_id: string }) =>
-            console.error(`[relay] error${item ? ` on ${item.message_id}` : ""}:`, error),
-        };
-        await Promise.all([
-          runRelayLoop(connA, dispatch, loopOpts),
-          runRelayLoop(connB, dispatch, loopOpts),
-        ]);
-        return; // runRelayLoop only returns if its AbortSignal fires; nothing sets one today.
-      } catch (error) {
-        console.error(`[relay] connect failed, retrying in ${backoffMs}ms:`, error);
-        await new Promise((resolve) => setTimeout(resolve, backoffMs));
-        backoffMs = Math.min(backoffMs * 2, 30_000);
+    // Supervise pollers independently. A failed connection cannot spawn
+    // another copy of its healthy sibling. Only the first drains the journal.
+    const poll=async(recover:boolean)=>{
+      let wait=1000;
+      for(;;){
+        let connection:Awaited<ReturnType<typeof createRealRelayConnection>>|undefined;
+        try{
+          connection=await createRealRelayConnection({relayUrl,relayKey});
+          console.log(`Relay transport connected to ${relayUrl} (recover=${recover})`);
+          await runRelayLoop(connection,dispatch,{
+            store:runtime,recover,reconnectAfter:3,
+            waitS:process.env.HARNESS_SHIFT==="1"?2:5,
+            onItem:item=>{
+              wait=1000;
+              console.log(`[relay] ${item.kind} ${item.tool??item.type??""} (${item.message_id})`);
+            },
+            onError:(error,item)=>console.error("[relay] error",item?.message_id??"",error),
+          });
+        }catch(error){
+          console.error("[relay] reconnecting after failure",error);
+        }finally{
+          await connection?.close().catch(()=>{});
+        }
+        await new Promise(resolve=>setTimeout(resolve,wait));
+        wait=Math.min(wait*2,process.env.HARNESS_SHIFT==="1"?5000:30000);
       }
-    }
+    };
+    await Promise.all([poll(true),poll(false)]);
   })();
 } else {
   console.log("SIMHOURS_RELAY_KEY not set: relay transport disabled, https listener only.");

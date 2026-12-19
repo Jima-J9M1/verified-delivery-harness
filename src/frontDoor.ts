@@ -403,7 +403,7 @@ export function buildFrontDoorServer(
           if (run!==owner.run_id) return {request_id:input.request_id,status:"rejected" as const,summary:"Wrong run"};
           if(process.env.HARNESS_SHIFT==="1" && owner.stage==="shift"){
             const reply=await (await import("./workflow/shift.js")).shiftDelivery(owner,input.kind,input.payload,input.virtual_now,input.request_id);
-            return {request_id:input.request_id,served_by_version:captured,...reply};
+            return {request_id:input.request_id,...reply};
           }
           const eventKey="event:"+JSON.stringify([run,product,input.kind,digest]);
           const result=await idempotency.getOrCompute(eventKey,async()=>({

@@ -1,3 +1,4 @@
+import {normalizeResponse} from "./responses.js";
 /**
  * Real calls against the Factory contract's own world MCP server (world.mcp_url +
  * world.factory_token from submit_order) — confirmed live against a real registered run, not
@@ -150,7 +151,7 @@ export async function callFactoryTool(creds: WorldCredentials, name: string, arg
 
 export async function callComponentTool(creds: WorldCredentials, name: string, args: Record<string, unknown>): Promise<unknown> {
   const data = await callFactoryTool(creds, name, args);
-  return unwrapComponentCall(data, name);
+  return normalizeResponse(name,unwrapComponentCall(data, name),args);
 }
 
 /**
@@ -170,7 +171,7 @@ async function callComponentToolOrNull(
   }
   const code = componentErrorCode(data);
   if (code && notFoundCodes.includes(code)) return null;
-  return unwrapComponentCall(data, name);
+  return normalizeResponse(name,unwrapComponentCall(data, name),args);
 }
 
 export interface Release {

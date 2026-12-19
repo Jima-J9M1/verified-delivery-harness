@@ -162,7 +162,8 @@ export async function chat(role:Role,input:unknown,root:string,runId:string,prod
     costUsd=(tokensIn+tokensOut)*rate;
     if(free){
       costUsd=z.number().finite().nonnegative().parse(data.usage.cost);
-      if(data.model!==model || costUsd!==0) throw Error();
+      if(data.model!==model) throw Error("Unexpected model ID");
+      if(costUsd!==0) throw Error("Unexpected charge");
     }else{
       if(paidTest){
         costUsd=z.number().finite().nonnegative().parse(data.usage.cost);
@@ -172,7 +173,7 @@ export async function chat(role:Role,input:unknown,root:string,runId:string,prod
     }
     if(costUsd>reserved)throw Error("Gateway charge exceeded reservation");
     if(role==="builder" && data.choices[0].finish_reason==="length")
-      throw new MalformedDraft(z.string().parse(data.choices[0].message.content));
+      throw new MalformedDraft(z.string().nullish().parse(data.choices[0].message.content)??"");
     if(data.choices[0].finish_reason!=="stop") throw Error("Incomplete model reply");
     const raw=z.string().parse(data.choices[0].message.content);
     const result=role==="builder"?decodeBuilder(raw):JSON.parse(raw);
@@ -182,7 +183,8 @@ export async function chat(role:Role,input:unknown,root:string,runId:string,prod
     return result;
   }catch(error){
     if(error instanceof MalformedDraft)throw error;
-    const status=controller.signal.aborted?" (timeout)":error instanceof Error && error.message==="Incomplete model reply"?" (incomplete)":error instanceof Error && /^HTTP [0-9]{3}( (daily|minute|provider|unknown|reasoning|parameter|auth|model))?$/.test(error.message)?" "+error.message:"";
+    const status=error instanceof Error && ["Unexpected model ID","Unexpected charge"].includes(error.message)
+      ?" ("+error.message+")":controller.signal.aborted?" (timeout)":error instanceof Error && error.message==="Incomplete model reply"?" (incomplete)":error instanceof Error && /^HTTP [0-9]{3}( (daily|minute|provider|unknown|reasoning|parameter|auth|model))?$/.test(error.message)?" "+error.message:"";
     throw Error("Workflow gateway request or response failed"+status);
   }
   finally{

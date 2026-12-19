@@ -5,9 +5,13 @@
  * can't take the whole endpoint down for every item after it.
  */
 
+import type { RuntimeStore } from "../storage.js";
 import type { InboxItem, RelayConnection, ReplyPayload, ToolDispatcher } from "./types.js";
 
 export interface RelayLoopOptions {
+  store?: RuntimeStore;
+  recover?: boolean;
+  reconnectAfter?: number;
   waitS?: number;
   signal?: AbortSignal;
   onItem?: (item: InboxItem) => void;
@@ -20,13 +24,18 @@ export async function runRelayLoop(
   opts: RelayLoopOptions = {},
 ): Promise<void> {
   const waitS = opts.waitS ?? 20;
+  // Only one of the two pollers drains the backlog at startup.
+  const backlog=opts.recover ? opts.store?.pending() ?? [] : [];
+  let failures=0;
   let backoffMs = 1000;
   while (!opts.signal?.aborted) {
+    if(opts.recover && opts.store && !backlog.length)backlog.push(...opts.store.due());
     let item: InboxItem | null;
     try {
-      item = await connection.inboxNext(waitS);
+      item = backlog.shift() ?? await connection.inboxNext(waitS);
     } catch (error) {
       opts.onError?.(error);
+      if(++failures >= (opts.reconnectAfter??Infinity))throw error;
       // A failed poll must back off before retrying: without this, a sustained connect
       // failure retries in a tight loop with no delay, which risks looking like abuse to
       // the far end and never recovers on its own the way a single transient blip would.
@@ -34,10 +43,20 @@ export async function runRelayLoop(
       backoffMs = Math.min(backoffMs * 2, process.env.HARNESS_SHIFT === "1" ? 5000 : 30_000);
       continue;
     }
+    failures=0;
     backoffMs = 1000;
     if (!item) continue;
 
     opts.onItem?.(item);
+    const durable = item.kind==="webhook" ||
+      (item.kind==="call" && (item.tool==="deliver" || item.tool==="submit_order"));
+    let id:string|undefined;
+    try {
+      if(durable) id=opts.store?.enqueue(item);
+    }catch(error){
+      opts.onError?.(error,item);
+      continue; // storage failure or conflicting ID: do not acknowledge
+    }
 
     try {
       await connection.ack(item.message_id);
@@ -45,15 +64,23 @@ export async function runRelayLoop(
       opts.onError?.(error, item);
     }
 
-    const payload = await handleItem(item, dispatch).catch(
-      (error): ReplyPayload => ({
-        error: { code: "internal_error", message: String(error).slice(0, 500) },
-      }),
-    );
-
+    const work=()=>handleItem(item,dispatch);
+    let payload:ReplyPayload;
+    try {
+      payload=await (id ? opts.store!.dispatch(id,work) : work());
+    }catch(error){
+      if(id){
+        opts.onError?.(error,item);
+        opts.store!.defer(id);
+        continue;
+      }
+      payload={error:{code:"internal_error",message:String(error).slice(0,500)}};
+    }
+    let replied=false;
     for(let attempt=0;attempt<3;attempt++){
       try{
         await connection.reply(item.message_id,payload);
+        replied=true;
         break;
       }catch(error){
         opts.onError?.(error,item);
@@ -61,6 +88,10 @@ export async function runRelayLoop(
         if(attempt===2 || !(error instanceof TypeError || code>=500))break;
         await new Promise(resolve=>setTimeout(resolve,100*(attempt+1)));
       }
+    }
+    if(id){
+      if(replied)opts.store!.complete(id);
+      else opts.store!.defer(id);
     }
   }
 }
@@ -90,8 +121,7 @@ async function handleItem(item: InboxItem, dispatch: ToolDispatcher): Promise<Re
     }
     case "webhook":
       if(process.env.HARNESS_SHIFT==="1")await (await import("../workflow/shift.js")).shiftWebhook(item);
-      // Disclosed gap (architecture.md section 1): no inbound-run-webhook handling is built yet.
-      // Answered per the relay's own contract ("{} for a webhook") rather than left unanswered.
+      // The relay expects an empty webhook response.
       return { output: {} };
     case "probe":
       // Disclosed gap: a probe's `request` shape isn't confirmed against a real example yet.

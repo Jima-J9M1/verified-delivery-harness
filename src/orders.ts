@@ -1,3 +1,4 @@
+import type { RuntimeStore } from "./storage.js";
 // Durable order records keyed by run and order. Scoped views share a single writer.
 import { readFileSync, writeFileSync, existsSync, renameSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
@@ -48,14 +49,17 @@ export class OrderStore {
   private orders = new Map<string, OrderRecord>();
   private readonly filePath: string;
 
-  constructor(filePath: string, private readonly scope?:string, parent?:OrderStore) {
+  constructor(filePath: string, private readonly scope?:string, parent?:OrderStore, readonly runtime?:RuntimeStore) {
     this.filePath = filePath;
     if(parent) this.orders=parent.orders;
-    else this.load();
+    else if(runtime){
+      runtime.importOnce("orders",filePath,row=>this.key(row));
+      for(const record of runtime.all<OrderRecord>("orders"))this.orders.set(this.key(record),record);
+    } else this.load();
   }
 
   forRun(run:string):OrderStore {
-    return new OrderStore(this.filePath,run,this);
+    return new OrderStore(this.filePath,run,this,this.runtime);
   }
 
   private key(record:Pick<OrderRecord,"run_id"|"order_id">){
@@ -72,7 +76,8 @@ export class OrderStore {
     }
   }
 
-  private persist(): void {
+  private persist(key:string): void {
+    if(this.runtime)return this.runtime.put("orders",key,this.orders.get(key));
     mkdirSync(dirname(this.filePath), { recursive: true });
     const obj: Record<string, OrderRecord> = {};
     for (const [key, record] of this.orders.entries()) obj[key] = record;
@@ -112,7 +117,7 @@ export class OrderStore {
     const key=this.key(record);
     if(this.orders.has(key)) return this.orders.get(key)!;
     this.orders.set(key,record);
-    try { this.persist(); } catch(error){ this.orders.delete(key); throw error; }
+    try { this.persist(key); } catch(error){ this.orders.delete(key); throw error; }
     return record;
   }
 
@@ -137,7 +142,7 @@ export class OrderStore {
     const key=this.key(record);
     const next = {...record, ...patch};
     this.orders.set(key, next);
-    try { this.persist(); }
+    try { this.persist(key); }
     catch (error) { this.orders.set(key, record); throw error; }
     Object.assign(record, patch);
     this.orders.set(key, record);

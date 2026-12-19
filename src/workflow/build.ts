@@ -257,7 +257,7 @@ export async function buildWorkflow(order:OrderRecord, orders:OrderStore, root:s
 }
 
 export async function handleWorkflow(owner:OrderRecord,plan:Workflow,event:string,payload:unknown,
-  store:IdempotencyStore) {
+  store:IdempotencyStore, component:typeof callComponentTool=callComponentTool) {
   if(process.env.HARNESS_FACTORY_REHEARSAL==="1" && owner.stage==="contract_stub" &&
       plan.routes.length===0 && plan.version.startsWith("contract-stub-"))
     return {status:"handled" as const,summary:"Factory transport rehearsal only. No business effects."};
@@ -300,7 +300,7 @@ export async function handleWorkflow(owner:OrderRecord,plan:Workflow,event:strin
     for(const name of [source.lookup,...source.additional??[]]){
       const arg=plan.bindings?.[name]?.ref??"id";
       const value=source.args ? resolve(source.args[name]![arg]!,160) : id;
-      const row=z.record(z.string(),z.unknown()).parse(await callComponentTool(app,name,{[arg]:value}));
+      const row=z.record(z.string(),z.unknown()).parse(await component(app,name,{[arg]:value}));
       rows.set(name,row);
       if(name===source.lookup) for(const field of expected){
         if(field!==primary && (!Object.hasOwn(row,field) || row[field]!==input.data[field])) throw Error("Mismatched event references");
@@ -327,7 +327,7 @@ export async function handleWorkflow(owner:OrderRecord,plan:Workflow,event:strin
   for(const [i,step] of locked.steps.entries()){
     const operation=i===0 ? key : key+":"+i;
     await store.getOrCompute("workflow-step:"+operation,async()=>{
-      await callComponentTool(app,step.action,{
+      await component(app,step.action,{
         ...step.args??{[step.binding?.ref??"id"]:id},[step.binding?.key??"idempotency_key"]:operation
       });
       return true;

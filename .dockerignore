@@ -10,3 +10,4 @@ audit
 mock-world
 .env*
 worlds
+**/*.sqlite*
