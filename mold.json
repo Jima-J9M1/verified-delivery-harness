@@ -1,0 +1,14 @@
+{
+  "timezone": "Europe/Dublin",
+  "cutoffs": {
+    "tue": "sun 18:00",
+    "thu": "tue 18:00",
+    "sat": "thu 18:00"
+  },
+  "approval": 30000,
+  "office": "#office-orders",
+  "accounts": "#accounts",
+  "missing": "refund",
+  "spoiled": "credit with photo",
+  "week": "2026-W11"
+}
