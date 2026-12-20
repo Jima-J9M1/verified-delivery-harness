@@ -1,0 +1,16 @@
+# Self-contained rehearsal. No host credentials, published ports or external network.
+services:
+  practice:
+    build:
+      context: ..
+    init: true
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+      - /run/secrets
+    volumes:
+      - ../scripts/shift-recovery.mjs:/app/scripts/shift-recovery.mjs:ro
+      - ../scripts/practice-shift.mjs:/app/scripts/practice-shift.mjs:ro
+      - ../worlds/box-practice/candidate.mjs:/app/worlds/box-practice/candidate.mjs:ro
+    command: ["node", "scripts/shift-recovery.mjs", "--full", "--soak"]

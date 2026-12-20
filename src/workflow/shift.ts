@@ -42,6 +42,7 @@ export async function shiftBuild(order:OrderRecord,orders:OrderStore,root:string
   const file=resolve(dir,version+".mjs");
   const planned=process.env.HARNESS_SHIFT_PLAN==="1";
   const approved=planned ? approvedShift(dir,order,orders.runtime!) : undefined;
+  if(planned && version==="v1")await (await import("./shiftInterview.js")).confirmShiftPolicy(dir,world,orders.runtime!);
   if(planned && version==="v2" && base.activatedBy===id && base.release){
     orders.update(id,{state:"live",stage:"shift",release:base.release,note:"Recovered activation"});
     return;

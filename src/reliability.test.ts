@@ -234,3 +234,21 @@ test("reviewed shift rejects an altered request, reused volume or replacement ca
   assert.throws(()=>approvedShift(dir,{...change,order_id:"3"},db));
   db.close();
 });
+
+test("reviewed client interviews use fresh staff evidence and resume without repeating questions",async t=>{
+  const {confirmShiftPolicy}=await import("./workflow/shiftInterview.js");
+  const dir=sandbox(t), db=new RuntimeStore(dir);
+  const world={mcpUrl:"http://localhost",factoryToken:"practice"};
+  const view=async()=>({personas:[{personId:"lead",role:"manager"}],requestText:"test"});
+  let calls=0;
+  const ask=async()=>{calls++;return "Escalate to operations"};
+  const save=(term:string)=>writeFileSync(join(dir,"interviews.json"),JSON.stringify([
+    {person:"lead",question:"Where should incidents go?",required:[term]}]));
+  save("operations");
+  await confirmShiftPolicy(dir,world,db,view,ask);
+  await confirmShiftPolicy(dir,world,db,view,ask);
+  save("finance");
+  await assert.rejects(confirmShiftPolicy(dir,world,db,view,ask),/evidence/);
+  assert.equal(calls,1);
+  db.close();
+});

@@ -49,3 +49,11 @@ Use a single worker with a persistent local filesystem that supports SQLite lock
 ## Remaining limits
 
 The exact-match gate rejects unfamiliar orders. It does not invent new policy or build an unseen product. A report can be sent again after a lost acknowledgement. Remote deduplication of that report depends on the service. Effects require stable downstream idempotency keys. Messages never delivered to this host require upstream redelivery. A wrong actor can prompt a clarification but cannot authorize work. The drill verified a healthy heartbeat, not the full two-minute watchdog expiry or remote host uptime. No host has been deployed.
+
+## Full local rehearsal
+
+Run `docker compose -f deploy/practice.yaml run --rm --build practice` for a 40-minute offline shift. Append `node scripts/shift-recovery.mjs --full` to accelerate it. The synthetic service checks 299 tickets, a packing report and four repeated deliveries. It exercises a change in approval threshold, mismatched actors, refund settlements and replay after changeover. Its three-second response threshold is a local test criterion.
+
+## Reviewed client mode
+
+Run `npm run build` then `node scripts/reviewed-shift.mjs /private/state` from the harness root with the relay key in the ignored .env file. The state directory follows the layout above. Optional shift/interviews.json contains up to 20 objects with person, question and required fields. Each required field is a list of terms checked against a fresh answer. The worker records answers locally and stops activation if a term is missing. This verifies literal terms only. It cannot infer new rules or detect all contradictions. Both the product and interview checklist have to be prepared ahead of time. This mode uses no inference calls.

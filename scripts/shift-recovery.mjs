@@ -9,12 +9,13 @@ import {join} from "node:path";
 import {createHash} from "node:crypto";
 import {setTimeout as delay} from "node:timers/promises";
 
+const full=process.argv.includes("--full") ? await import("./practice-shift.mjs") : null;
 const root=mkdtempSync(join(tmpdir(),"shift-drill-"));
 const dir=join(root,"shift");
 mkdirSync(dir);
 const plan={client:"Practice"};
 for(const version of ["v1","v2"]){
-  const source=`import {appendFileSync} from 'node:fs';
+  const source=full ? full.moduleFor(version,dir) : `import {appendFileSync} from 'node:fs';
 export const mold={version:"${version}"};
 export async function test(){return [{id:"version",pass:mold.version==="${version}"}]}
 export function start({dir}){return {deliver:async()=>{
@@ -39,7 +40,7 @@ const server=createServer(async(req,res)=>{
     const {name,arguments:a}=params;
     const data={ok:true,data:{}};
     if(name==="endpoint_inbox_next"){
-      await delay(40);
+      await delay(full ? 15 : 40);
       if(disconnect){res.destroy();return}
       data.item=inbox.shift()??null;
     }else if(name==="endpoint_reply"){
@@ -48,7 +49,9 @@ const server=createServer(async(req,res)=>{
     }else if(name==="mark_build_complete")built=true;
     else if(name==="report_change_live"){
       reports.push(a.commit_sha);
-      if(reports.length===1)return; // drop the worker before report confirmation
+      if(!full && reports.length===1)return; // drop the worker before report confirmation
+    }else if(full && name!=="endpoint_inbox_ack"){
+      data.data={status:"ok",response:full.service(name,a)};
     }
     result={content:[],structuredContent:data};
   }
@@ -86,10 +89,13 @@ const send=(message_id,tool,args)=>inbox.push({kind:"call",tool,run_id:"test",me
 const order={client_name:"Practice",run_id:"test",virtual_now:"2026-12-20T00:00:00Z",
   world:{mcp_url:url,factory_token:"factory",app_token:"app",expires_at:"2099-01-01"}};
 try{
-  start();
+  start(Boolean(full));
   send("build","submit_order",{...order,kind:"new_product",order_id:"initial",request_text:plan.v1.request});
   await until(()=>built&&replies.has("build"),"build");
   const product_id=replies.get("build").output.product_id;
+  if(full){
+    await full.run({product_id,send,order,plan,inbox,replies,until,dir});
+  }else{
   const delivery={product_id,kind:"ticket.created",request_id:"one",payload:{ticket_id:"1"},virtual_now:order.virtual_now};
   send("first","deliver",delivery);
   await until(()=>dropped,"lost reply");
@@ -116,6 +122,7 @@ try{
   assert.equal(readFileSync(join(dir,"effects"),"utf8"),"v1\nv2\n");
   if(supervised)assert.equal(readFileSync("/tmp/relay-ok","utf8"),"ok");
   console.log("PASS poll reconnect, lost reply, restart during change, same commit, stable duplicate, new v2 delivery");
+  }
 }finally{
   await stop();
   server.close();
