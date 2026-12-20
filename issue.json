@@ -1,7 +1,7 @@
 {
-  "order": "larkspur-order-1",
+  "order": "larkspur-change-1",
   "run": "01a29177-818e-72d2-b5c2-cb2a14397fff",
-  "version": "v1",
-  "kind": "new_product",
+  "version": "v2",
+  "kind": "change",
   "attempt": 1
 }
