@@ -24,6 +24,20 @@ export class ApprovalGuard {
     if(original && JSON.stringify(original)!==JSON.stringify(row))throw Error("Conflicting approval request");
     this.db.put("approval",key,row);
   }
+  // A mismatched actor can trigger one clarification on the original channel.
+  // Never use callback-supplied routing and never turn a mismatch into approval.
+  async clarifyActor(input:unknown,post:(channel:string,id:string)=>Promise<void>){
+    const event=decision.parse(input), key=this.key(event.approval_id);
+    const expected=this.db.get<Request>("approval",key);
+    if(!expected || expected.subject!==event.subject || expected.amount!==event.amount ||
+       !Object.hasOwn(this.actors,expected.channel) || this.actors[expected.channel]!.includes(event.by) ||
+       this.db.get("decision",key))return false;
+    if(!this.db.get("clarified",key)){
+      await post(expected.channel,event.approval_id);
+      this.db.put("clarified",key,true);
+    }
+    return true;
+  }
   record(input:unknown) {
     const event=decision.parse(input), key=this.key(event.approval_id);
     const expected=this.db.get<Request>("approval",key);

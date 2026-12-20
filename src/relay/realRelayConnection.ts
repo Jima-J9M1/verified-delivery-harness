@@ -17,10 +17,16 @@ export async function createRealRelayConnection(opts: {
     requestInit: { headers: { Authorization: `Bearer ${opts.relayKey}` } },
   });
   const client = new Client({ name: "sdlc-harness-relay", version: "0.0.1" });
-  await client.connect(transport);
+  try {
+    await client.connect(transport,{timeout:10_000});
+  } catch(error) {
+    await client.close().catch(()=>{});
+    throw error;
+  }
 
   async function call(name:string,args:Record<string,unknown>){
-    const result=await client.callTool({name,arguments:args});
+    const timeout=name==="endpoint_inbox_next" ? Number(args.wait_s)*1000+5000 : 5000;
+    const result=await client.callTool({name,arguments:args},undefined,{timeout});
     if(result.isError) throw Error("Relay tool rejected "+name);
     return result;
   }

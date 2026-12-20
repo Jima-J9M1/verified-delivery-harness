@@ -1,0 +1,33 @@
+services:
+  relay:
+    build:
+      context: ..
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 25s
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    volumes:
+      - ${SHIFT_STATE:?Set a private absolute state directory}:/state
+    secrets:
+      - relay_key
+    environment:
+      HARNESS_RELAY_ONLY: "1"
+      HARNESS_WORKFLOW_MODE: interview-v1
+      HARNESS_SHIFT: "1"
+      HARNESS_SHIFT_PLAN: "1"
+      SIMHOURS_WORKDIR: /state
+      SIMHOURS_BUDGET_USD: "0"
+      HARNESS_REPO_URL: https://github.com/Jima-J9M1/verified-delivery-harness
+      HARNESS_CODING_HARNESSES: Codex
+      HARNESS_MODELS: GPT-6 Codex
+    command: ["node", "dist/relay/supervisor.js"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "process.exit(Date.now()-require('fs').statSync('/tmp/relay-ok').mtimeMs<45000?0:1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+secrets:
+  relay_key:
+    file: ${RELAY_KEY_FILE:?Set a private file containing only the relay key}

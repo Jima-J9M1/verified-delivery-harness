@@ -196,3 +196,41 @@ test("reconciliation links secondary refunds without hiding a missed callback",t
   assert.deepEqual(report.unknownSettlements,[]);
   assert.deepEqual(report.unmatchedCallbacks,["r"]);
 });
+
+test("wrong actor is clarified only on the registered channel and never approves",async t=>{
+  const dir=sandbox(t), db=new RuntimeStore(dir),roles={shipping:["lead"]};
+  const guard=new ApprovalGuard(db,"run",roles);
+  const expected={subject:"order",channel:"shipping",amount:500};
+  guard.register("a",expected);
+  const event={approval_id:"a",subject:"order",amount:500,channel:"other",decision:"approved",by:"clerk"};
+  const posts:string[]=[];
+  const post=async(channel:string,id:string)=>{posts.push(channel+"/"+id)};
+  assert.equal(await guard.clarifyActor({...event,amount:501},post),false);
+  await assert.rejects(guard.clarifyActor(event,async()=>{throw Error("offline")}));
+  assert.equal(await guard.clarifyActor(event,post),true);
+  db.close();
+  const recovered=new RuntimeStore(dir);
+  const g=new ApprovalGuard(recovered,"run",roles);
+  assert.equal(await g.clarifyActor(event,post),true);
+  assert.deepEqual(posts,["shipping/a"]);
+  assert.equal(g.verify("a",{...expected,status:"approved"}).status,"pending");
+  g.record({...event,by:"lead"});
+  assert.equal(g.verify("a",{...expected,status:"approved",by:"lead"}).status,"approved");
+  recovered.close();
+});
+
+test("reviewed shift rejects an altered request, reused volume or replacement candidate",async t=>{
+  const {approvedShift}=await import("./workflow/shiftPlan.js");
+  const dir=sandbox(t), db=new RuntimeStore(dir);
+  const entry={request:"Reviewed",sha256:"a".repeat(64)};
+  writeFileSync(join(dir,"plan.json"),JSON.stringify({client:"shop",v1:entry,v2:entry}));
+  const order={order_id:"1",product_id:"p",run_id:"run",kind:"new_product",
+    client_name:"shop",request_text:entry.request} as OrderRecord;
+  assert.throws(()=>approvedShift(dir,{...order,request_text:"Other"},db));
+  assert.equal(approvedShift(dir,order,db),entry.sha256);
+  assert.throws(()=>approvedShift(dir,{...order,run_id:"new"},db));
+  const change={...order,kind:"change" as const,order_id:"2"};
+  assert.equal(approvedShift(dir,change,db),entry.sha256);
+  assert.throws(()=>approvedShift(dir,{...change,order_id:"3"},db));
+  db.close();
+});

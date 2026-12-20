@@ -1,3 +1,4 @@
+import {approvedShift} from "./shiftPlan.js";
 import {ApprovalGuard,authorityMap} from "./approvalGuard.js";
 import type {RuntimeStore} from "../storage.js";
 import {normalizeResponse} from "../discovery/responses.js";
@@ -39,32 +40,51 @@ export async function shiftBuild(order:OrderRecord,orders:OrderStore,root:string
   const version=order.kind==="new_product"?"v1":"v2";
   log({kind:"order",version,id,run:order.run_id,request:order.request_text});
   const file=resolve(dir,version+".mjs");
+  const planned=process.env.HARNESS_SHIFT_PLAN==="1";
+  const approved=planned ? approvedShift(dir,order,orders.runtime!) : undefined;
+  if(planned && version==="v2" && base.activatedBy===id && base.release){
+    orders.update(id,{state:"live",stage:"shift",release:base.release,note:"Recovered activation"});
+    return;
+  }
   for(;;){
-    if(!existsSync(file)){await sleep(500);continue;}
+    if(!planned && !existsSync(file)){await sleep(500);continue;}
     const source=readFileSync(file,"utf8");
     const hash=createHash("sha256").update(source).digest("hex");
-    if(!existsSync(file+".ready") || readFileSync(file+".ready","utf8").trim()!==hash){await sleep(500);continue;}
+    if(planned && approved!==hash)throw Error("Unreviewed module digest");
+    if(!planned && (!existsSync(file+".ready") || readFileSync(file+".ready","utf8").trim()!==hash)){await sleep(500);continue;}
+    let reporting=false;
     try{
       const mod=await import(pathToFileURL(file).href+"?v="+hash);
-      const release=await packageModule(root,order,product,version,{"app.mjs":source,"mold.json":JSON.stringify(mod.mold,null,2)},async read=>{
+      const saved=orders.get(id)?.release;
+      const release=planned && saved ? saved : await packageModule(root,order,product,version,{"app.mjs":source,"mold.json":JSON.stringify(mod.mold,null,2)},async read=>{
         if(await read("app.mjs")!==source)throw Error("Changed source");
         const checks=await mod.test();
         return {pass:checks.length>0&&checks.every((x:any)=>x.pass),results:checks};
       });
+      if(planned)orders.update(id,{state:"deploying",release,note:"Reporting reviewed release"});
       const app=startApp(order,mod,dir,log,version,orders.runtime);
-      const old=releases.get(order.run_id);
-      const previous=base.workflow;
-      if(!old)orders.update(base.order_id,{stage:"shift",workflow:{version,routes:[]}});
+      reporting=true;
+      if(version==="v1"){
+        await markBuildComplete(world,id,{version,commitSha:release.commit_sha,
+          repoUrl:release.repo_url.startsWith("https://")?release.repo_url:undefined});
+      }else{
+        await reportChangeLive(world,id,version,release.commit_sha);
+      }
+      reporting=false;
       releases.set(order.run_id,{version,app});
-      try{
-        if(version==="v1")await markBuildComplete(world,id,{version,commitSha:release.commit_sha,repoUrl:release.repo_url.startsWith("https://")?release.repo_url:undefined});
-        else await reportChangeLive(world,id,version,release.commit_sha);
-      }catch(err){if(old)releases.set(order.run_id,old);else {releases.delete(order.run_id);orders.update(base.order_id,{stage:"interviews",workflow:previous});} throw err;}
-      orders.update(base.order_id,{state:"live",stage:"shift",workflow:{version,routes:[]},release,note:"Serving "+version});
+      orders.update(base.order_id,{state:"live",stage:"shift",workflow:{version,routes:[]},release,activatedBy:id,note:"Serving "+version});
       if(base!==order)orders.update(id,{state:"live",stage:"shift",release,note:"Activated "+version});
       log({kind:"live",version,commit:release.commit_sha});
       return;
-    }catch(e){log({kind:"build-error",detail:String(e).slice(0,300)});while(existsSync(file+".ready")&&readFileSync(file+".ready","utf8").trim()===hash)await sleep(500);}
+    }catch(e){
+      if(planned){
+        const transient=e instanceof TypeError || /timeout|timed out|ECONNRESET|EAI_AGAIN|fetch failed|HTTP 50[234]/i.test(String(e));
+        if(!reporting || !transient)throw e;
+        log({kind:"report-retry",version,id});
+        await sleep(3000);
+        continue;
+      }
+      log({kind:"build-error",detail:String(e).slice(0,300)});while(existsSync(file+".ready")&&readFileSync(file+".ready","utf8").trim()===hash)await sleep(500);}
   }
 }
 
@@ -103,7 +123,15 @@ function startApp(order:OrderRecord,mod:any,dir:string,log:(x:any)=>void,version
       if(item.type==="approval.decided"){
         if(!guard)throw Error("Approval store required");
         const body=item.body;
-        guard.record(body?.data??body?.payload??body);
+        const event=body?.data??body?.payload??body;
+        if(process.env.HARNESS_SHIFT_PLAN==="1" && await guard.clarifyActor(event,async(channel,id)=>{
+          const key=createHash("sha256").update(JSON.stringify([order.run_id,"clarify",id])).digest("hex").slice(0,32);
+          const result=await call("teamchat_post",{channel,idempotency_key:key,
+            text:"Approval "+id+" remains on hold. Please have the designated approver confirm through the approval system."});
+          if(result?.ok!==true || result.data?.status!=="ok")throw Error("Clarification unavailable");
+          log({kind:"approval-held",id,channel});
+        }))return;
+        guard.record(event);
       }
       await app.webhook(item);
     }
@@ -115,7 +143,12 @@ export async function restoreShift(order:OrderRecord,root:string,runtime?:Runtim
   if(!/^v[12]$/.test(version))throw Error("Bad shift version");
   const file=resolve(dir,version+".mjs");
   const hash=createHash("sha256").update(readFileSync(file)).digest("hex");
-  if(hash!==readFileSync(file+".ready","utf8").trim())throw Error("Release digest mismatch");
+  if(process.env.HARNESS_SHIFT_PLAN==="1"){
+    const owner=JSON.stringify([order.run_id,order.product_id]);
+    if(!order.activatedBy || runtime?.get("shift","owner")!==owner ||
+        runtime.get("shift",version)!==JSON.stringify([order.activatedBy,hash]))
+      throw Error("Unverified shift recovery");
+  }else if(hash!==readFileSync(file+".ready","utf8").trim())throw Error("Release digest mismatch");
   const mod=await import(pathToFileURL(file).href+"?v="+hash);
   const log=(x:any)=>appendFileSync(resolve(dir,"events.jsonl"),JSON.stringify({at:new Date().toISOString(),...x})+"\n",{mode:0o600});
   releases.set(order.run_id,{version,app:startApp(order,mod,dir,log,version,runtime)});

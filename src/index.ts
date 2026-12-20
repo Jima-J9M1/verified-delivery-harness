@@ -149,7 +149,7 @@ const pipelineConfig: PipelineConfig = {
 // reasoning as reconcileLiveOrders above it, found by comparing this harness against the
 // "pause-and-resumable" principle in published harness-engineering writeups.
 if(process.env.HARNESS_SHIFT==="1"){
-  for(const o of orders.all())if(o.kind==="new_product" && o.stage==="shift" && o.workflow)
+  for(const o of orders.all())if(o.kind==="new_product" && o.state==="live" && o.stage==="shift" && o.workflow)
     await (await import("./workflow/shift.js")).restoreShift(o,dataDir,runtime);
 }
 const resumed = resumeStrandedOrders(orders, pipelineConfig);
@@ -201,6 +201,10 @@ if (relayKey) {
           await runRelayLoop(connection,dispatch,{
             store:runtime,recover,reconnectAfter:3,
             waitS:process.env.HARNESS_SHIFT==="1"?2:5,
+            onPoll:()=>{
+              wait=1000;
+              process.send?.("relay-ok");
+            },
             onItem:item=>{
               wait=1000;
               console.log(`[relay] ${item.kind} ${item.tool??item.type??""} (${item.message_id})`);

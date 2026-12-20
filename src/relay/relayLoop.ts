@@ -14,6 +14,7 @@ export interface RelayLoopOptions {
   reconnectAfter?: number;
   waitS?: number;
   signal?: AbortSignal;
+  onPoll?: () => void;
   onItem?: (item: InboxItem) => void;
   onError?: (error: unknown, item?: InboxItem) => void;
 }
@@ -32,7 +33,11 @@ export async function runRelayLoop(
     if(opts.recover && opts.store && !backlog.length)backlog.push(...opts.store.due());
     let item: InboxItem | null;
     try {
-      item = backlog.shift() ?? await connection.inboxNext(waitS);
+      item = backlog.shift() ?? null;
+      if(!item){
+        item=await connection.inboxNext(waitS);
+        opts.onPoll?.();
+      }
     } catch (error) {
       opts.onError?.(error);
       if(++failures >= (opts.reconnectAfter??Infinity))throw error;
