@@ -1,3 +1,4 @@
+import {MissingEvidence,clarifyIdentifier,confirmBoundary} from "./evidenceRepair.js";
 import {adaptiveInterviews,interviewRound,openingQuestion,reconcileInterviews} from "./discovery.js";
 import { compilerMessage, DraftRejected, MalformedDraft, recordDraft } from "./structured.js";
 import { ollamaPair } from "./ollama.js";
@@ -200,6 +201,13 @@ export async function buildWorkflow(order:OrderRecord, orders:OrderStore, root:s
     let expectations:unknown;
     let original:unknown;
     let compilerFeedback:string|undefined;
+    const askAll=async(q:string)=>{
+      const answers:string[]=[];
+      if(!adaptive || spent+questions.length>60 ||
+         new Set(questions.map(x=>x.person.id)).size!==questions.length)return answers;
+      for(const i of questions.keys())answers.push(await interview(i,true,q));
+      return answers;
+    };
     async function buildPortable(attempt:number){
       const input=attempt===1?context:{...context,prior:original,...(compilerFeedback?{compilerFeedback}:{})};
       const trace={order:id,version:brief.revision,attempt};
@@ -217,6 +225,18 @@ export async function buildWorkflow(order:OrderRecord, orders:OrderStore, root:s
         plan=portablePlan(original,replies,catalog,brief.events,brief.revision,brief.arguments);
       }catch(err){
         compilerFeedback=compilerMessage(err);
+        if(attempt===1 && err instanceof MissingEvidence && adaptive){
+          // The model's disputed value must already be supported. An answer
+          // naming a field cannot authenticate an invented numeric threshold.
+          const value=err.value;
+          if(typeof value==="boolean" || replies.some(r=>r.match(/-?\d+(?:\.\d+)?/g)?.includes(String(value)))){
+            const evidence=await clarifyIdentifier(err,askAll);
+            if(evidence){
+              replies.push(evidence);
+              compilerFeedback+=" "+evidence;
+            }
+          }
+        }
         await recordDraft(root,product,{...trace,draft:original,error:compilerFeedback});
         throw new DraftRejected(compilerFeedback);
       }
@@ -274,7 +294,25 @@ export async function buildWorkflow(order:OrderRecord, orders:OrderStore, root:s
                 }
               }
             }
-            return verifyPortable(expectations,plan,evaluate);
+            const verdict=verifyPortable(expectations,plan,evaluate);
+            if(!adaptive || attempt!==1 || verdict.pass)return verdict;
+            const exam=validateExam(expectations,catalog);
+            const failures=verdict.results.filter(r=>!r.pass);
+            if(failures.length!==1 || !/^case-\d+$/.test(failures[0].id))return verdict;
+            const row=exam.cases[Number(failures[0].id.slice(5))];
+            const route=plan.routes.find(r=>r.event===row.event);
+            const [[field,value]=[]]=Object.entries(row.facts);
+            if(!route || !field || Object.keys(row.facts).length!==1 || typeof value!=="number" ||
+              !route.rules.some(r=>r.condition?.field===field && r.condition?.value===value))return verdict;
+            const confirmed=await confirmBoundary(row.event,field,value,askAll,
+              new Set([...catalog].filter(([,b])=>b.kind==="write").map(([name])=>name)));
+            if(!confirmed)return verdict;
+            // Keep an audit record of the original exam and staff correction.
+            await recordDraft(root,product,{order:id,version:plan.version,attempt,
+              disputedCase:row,staffDecision:confirmed});
+            Object.assign(row,confirmed);
+            expectations=exam;
+            return verifyPortable(exam,plan,evaluate);
           }
           if (local) {
             expectations ??= await generateExam(evidence,ask,advisors.length?confirmCase:undefined);

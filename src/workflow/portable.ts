@@ -1,3 +1,4 @@
+import {MissingEvidence} from "./evidenceRepair.js";
 import { compileDraft, decodeBuilder, MalformedDraft } from "./structured.js";
 import { interviewPrompt, reviewPrompt, conflictPrompt } from "./discovery.js";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -26,7 +27,7 @@ export function portablePlan(output:unknown,replies:string[],catalog:Catalog,eve
     if(!c) continue;
     const supported=replies.some(reply=>reply.split(/[^\w]+/).includes(c.field.split(".").at(-1)!) &&
       (typeof c.value==="boolean" || reply.match(/-?\d+(?:\.\d+)?/g)?.includes(String(c.value))));
-    if(!supported) throw Error("Condition lacks interview evidence");
+    if(!supported) throw new MissingEvidence(route.event,c.field,c.value);
   }
   return plan;
 }

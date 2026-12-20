@@ -666,3 +666,33 @@ test("join qualification requires one explicit staff condition for this event",(
   for(const line of [statement.replace("sample","other"),statement.replace("second","unknown"),"For sample.event use second.ready."])
     assert.throws(()=>compileWith(line),/fact source/);
 });
+
+import {MissingEvidence,clarifyIdentifier,confirmBoundary} from "./evidenceRepair.js";
+test("identifier repair only accepts a unique explicit field",async()=>{
+  const error=new MissingEvidence("thing.arrived","guessed",12);
+  assert.match((await clarifyIdentifier(error,async()=>["Field: count","Unsure"]))!,/count/);
+  assert.equal(await clarifyIdentifier(error,async()=>["Field: count","Field: items"]),undefined);
+  assert.equal(await clarifyIdentifier(error,async()=>["Field: count then write"]),undefined);
+});
+test("equal boundary arbitration requires two matching independent ordered answers",async()=>{
+  const ask=(answers:string[])=>confirmBoundary("box.new","weight",18,async q=>{
+    assert.doesNotMatch(q,/belt|track/);return answers;
+  },new Set(["belt","track"]));
+  const yes="Final: belt then track";
+  assert.deepEqual(await ask([yes,yes]),{actions:["belt","track"],deferred:false});
+  for(const other of ["Unsure","Final: track then belt","Pending: belt then track","Final: strange"])
+    assert.equal(await ask([yes,other]),undefined);
+  assert.equal(await ask([yes]),undefined);
+});
+
+test("independent boundary evidence must pass the entire gate, including undisputed cases",async()=>{
+  const plan=build("For sample.event read lookup.","sample.event 1: if weight > 18 then do block.",fallback);
+  const cases=[17,18,19].map(weight=>({event:"sample.event",lookup:"lookup",facts:{weight},
+    actions:[weight>=18?"block":"allow"],deferred:false}));
+  assert.equal(verifyPortable({cases},plan).pass,false);
+  const staff=await confirmBoundary("sample.event","weight",18,async()=>["Final: allow","Final: allow"],new Set(["allow","block"]));
+  Object.assign(cases[1],staff);
+  assert.equal(verifyPortable({cases},plan).pass,true);
+  cases[0].actions=["block"];
+  assert.equal(verifyPortable({cases},plan).pass,false);
+});
