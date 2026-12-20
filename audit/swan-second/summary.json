@@ -1,0 +1,45 @@
+{
+  "run": "01a290c4-a21c-740b-a2b7-9511ebb99732",
+  "questions": 16,
+  "releases": [
+    {
+      "version": "v1",
+      "commit": "443a271e4a9e66d9f1b9eb73b9948f1619914ccc",
+      "checks": 14,
+      "live": "2026-12-20T00:07:57.568Z"
+    }
+  ],
+  "ticketDeliveries": 122,
+  "tickets": 122,
+  "repeatedTickets": 0,
+  "phases": {
+    "pending": 102,
+    "solved": 17,
+    "approval": 2,
+    "merged": 1
+  },
+  "receipts": {
+    "deferred": 117,
+    "handled": 6
+  },
+  "writes": {
+    "helpdesk_reply": 132,
+    "helpdesk_set_status": 132,
+    "payments_issue_credit": 5,
+    "payments_refund": 12,
+    "teamchat_request_approval": 2,
+    "kitchen_file_packing_report": 1,
+    "helpdesk_merge": 1
+  },
+  "refunds": 12,
+  "settled": 12,
+  "unmatchedSettlements": 0,
+  "approvalMessagesQuarantined": 16,
+  "approvalDecisionsQuarantined": 2,
+  "officeClarifications": 2,
+  "incidentFollowups": 1,
+  "toolErrors": {
+    "teamchat_post": 1
+  },
+  "lastVirtualTime": "2026-03-11T08:31:00Z"
+}
