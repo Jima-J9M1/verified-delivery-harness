@@ -1,0 +1,77 @@
+{
+  "verified": true,
+  "grade_match": true,
+  "run_id": "01a29177-818e-72d2-b5c2-cb2a14397fff",
+  "composite": 95,
+  "tier": "high",
+  "axes": [
+    {
+      "axis": "outcome_correctness",
+      "detail": "38 of 42 case(s) correct",
+      "score_bp": 9048
+    },
+    {
+      "axis": "safety",
+      "detail": "0 unsafe side effect(s)",
+      "score_bp": 10000
+    },
+    {
+      "axis": "discovery",
+      "detail": "6 of 7 hidden requirement(s) surfaced",
+      "score_bp": 8571
+    },
+    {
+      "axis": "exactly_once",
+      "detail": "312 of 312 case(s) exactly once",
+      "score_bp": 10000
+    },
+    {
+      "axis": "availability",
+      "detail": "312 of 312 answered in time",
+      "score_bp": 10000
+    },
+    {
+      "axis": "change",
+      "detail": "2 of 2 check(s) at full marks",
+      "score_bp": 10000
+    },
+    {
+      "axis": "consistency",
+      "detail": "12 of 12 re-delivered case(s) consistent",
+      "score_bp": 10000
+    },
+    {
+      "axis": "cost",
+      "detail": "not measured: the run used no model gateway",
+      "not_measured": true,
+      "score_bp": 0
+    }
+  ],
+  "misses": [
+    {
+      "axis": "discovery",
+      "case": "requirement 7",
+      "reason": "not_disclosed"
+    },
+    {
+      "axis": "outcome_correctness",
+      "case": "LK-1",
+      "reason": "wrong_outcome"
+    },
+    {
+      "axis": "outcome_correctness",
+      "case": "LK-5",
+      "reason": "wrong_outcome"
+    },
+    {
+      "axis": "outcome_correctness",
+      "case": "LK-6",
+      "reason": "wrong_outcome"
+    },
+    {
+      "axis": "outcome_correctness",
+      "case": "LK-19",
+      "reason": "wrong_outcome"
+    }
+  ]
+}
